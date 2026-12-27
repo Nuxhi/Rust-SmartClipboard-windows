@@ -54,6 +54,13 @@ est chiffré par Windows : seul ton compte utilisateur peut le relire.
 
 rustyClipboad est distribué sous licence [MIT](LICENSE).
 
+Les licences des bibliothèques contenues dans `rusty.exe` sont réunies dans
+[LICENCES-TIERCES.txt](LICENCES-TIERCES.txt). **À joindre à l'exe 
+
+```powershell
+python outils/licences.py
+```
+
 Son interface est faite avec [Slint](https://slint.dev), utilisé sous sa licence
 gratuite. Elle demande d'afficher ce logo, ici et dans la page « À propos » de
 l'application :
