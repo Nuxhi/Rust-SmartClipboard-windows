@@ -8,6 +8,9 @@ Rust-SmartClipboard-windows/
 ├── src/main.rs   le point d'entrée : démarre le presse-papiers ou l'interface
 ├── rustyBack/    le code du presse-papiers (icône près de l'horloge, raccourcis)
 ├── rustyFront/   le code de l'interface graphique
+├── icone/        l'icône de l'application (dessins .svg et fichier .ico)
+├── build.rs      ajoute l'icône et la version à rusty.exe
+├── outils/       le script qui crée le fichier des licences
 └── target/       les fichiers compilés (créé par cargo, jamais à modifier)
 ```
 
