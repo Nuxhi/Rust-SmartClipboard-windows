@@ -6,6 +6,7 @@ import { Squircle, Icon, Pressable, IconButton, Switcher } from "components.slin
 import { ClipboardPage } from "pages/clipboard.slint";
 import { HistoryPage, ConfirmClear } from "pages/history.slint";
 import { SettingsPage } from "pages/settings.slint";
+import { AboutPage } from "pages/about.slint";
 
 export { Theme, ThemeMode, AppState, Page, ClipItem, HistoryRow }
 
@@ -53,6 +54,33 @@ component NavItem inherits Pressable {
     }
 }
 
+// Une petite ligne en bas de la barre latérale.
+component FooterItem inherits Pressable {
+    in property <image> icon;
+    in property <bool> active;
+    property <color> content: root.active ? Theme.strong-accent
+        : root.hovered ? Theme.ink : Theme.muted;
+    height: 30px;
+
+    Squircle { fill: root.hovered || root.active ? Theme.bg : transparent; }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 13px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; size: 14px; colorize: root.content; }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.content;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+}
+
 component Sidebar inherits Rectangle {
     width: 210px;
     background: Theme.side;
@@ -92,6 +120,25 @@ component Sidebar inherits Rectangle {
         NavItem { label: "Historique"; icon: Icons.history; page: Page.history; }
         Rectangle { vertical-stretch: 1; }
         NavItem { label: "Paramètres"; icon: Icons.settings; page: Page.settings; }
+        VerticalLayout {
+            padding-top: 6px;
+            padding-bottom: 4px;
+            Rectangle { height: 1px; background: Theme.line; }
+        }
+        FooterItem {
+            label: "Nuxhi sur GitHub";
+            icon: Icons.github;
+            clicked => { Platform.open-url("https://github.com/Nuxhi"); }
+        }
+        FooterItem {
+            label: "À propos";
+            icon: Icons.info;
+            active: AppState.page == Page.about;
+            clicked => {
+                AppState.page = Page.about;
+                AppState.status = "";
+            }
+        }
     }
 }
 
@@ -103,13 +150,14 @@ component PageHeader {
             spacing: 4px;
             Text {
                 text: AppState.page == Page.clipboard ? "Presse-papier"
-                    : AppState.page == Page.history ? "Historique" : "Paramètres";
+                    : AppState.page == Page.history ? "Historique"
+                    : AppState.page == Page.settings ? "Paramètres" : "À propos";
                 color: Theme.ink;
                 font-size: 24px;
                 font-weight: 600;
                 letter-spacing: -0.8px;
             }
-            if AppState.page != Page.history: Text {
+            if AppState.page == Page.clipboard || AppState.page == Page.settings: Text {
                 text: AppState.page == Page.settings
                     ? "Personnalise le fonctionnement de rustyClipboard."
                     : AppState.clips.length + (AppState.clips.length == 1
@@ -195,6 +243,7 @@ export component AppWindow inherits Window {
                 if AppState.page == Page.clipboard: ClipboardPage { vertical-stretch: 1; }
                 if AppState.page == Page.history: HistoryPage { vertical-stretch: 1; }
                 if AppState.page == Page.settings: SettingsPage { vertical-stretch: 1; }
+                if AppState.page == Page.about: AboutPage { vertical-stretch: 1; }
             }
         }
     }

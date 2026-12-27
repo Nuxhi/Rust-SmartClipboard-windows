@@ -1,6 +1,6 @@
 [package]
 name = "rusty"
-version = "0.2.0"
+version.workspace = true
 edition = "2024"
 description = "Presse-papiers multiple, natif et léger, pour Windows"
 license = "MIT"
@@ -9,6 +9,10 @@ license = "MIT"
 [dependencies]
 rustyBack = { path = "rustyBack" }
 rustyFront = { path = "rustyFront" }
+
+# La version de l'application, à changer ici seulement.
+[workspace.package]
+version = "0.3.1"
 
 # `cargo test` et les autres commandes concernent tout le projet.
 [workspace]

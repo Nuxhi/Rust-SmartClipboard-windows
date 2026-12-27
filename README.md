@@ -49,3 +49,13 @@ Pour ajouter une action :
 
 L'historique et les réglages sont dans `%APPDATA%\rustyClipboad`. L'historique
 est chiffré par Windows : seul ton compte utilisateur peut le relire.
+
+## Licence
+
+rustyClipboad est distribué sous licence [MIT](LICENSE).
+
+Son interface est faite avec [Slint](https://slint.dev), utilisé sous sa licence
+gratuite. Elle demande d'afficher ce logo, ici et dans la page « À propos » de
+l'application :
+
+[![#MadeWithSlint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://slint.dev)
