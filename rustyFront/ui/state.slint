@@ -1,0 +1,54 @@
+// Le lien entre l'interface et le code Rust :
+// Rust remplit les propriétés `in`, l'interface appelle les `callback`.
+
+export struct ClipItem {
+    id: int,
+    text: string,
+    kind: string,
+    source: string, // l'application d'origine, vide si inconnue
+    time: string,
+}
+
+// Une ligne de l'historique : un titre de jour si `day` est rempli, sinon un texte.
+export struct HistoryRow {
+    day: string,
+    clip: ClipItem,
+}
+
+export enum Page { clipboard, history, settings }
+
+export global AppState {
+    in-out property <Page> page: Page.clipboard;
+    in-out property <string> status;
+    // Faux si le presse-papiers ne répond pas.
+    in property <bool> connected: true;
+
+    // Presse-papier
+    in property <[ClipItem]> clips;
+    in-out property <int> order: 0; // 0 = 1 2 3, 1 = 3 2 1
+    callback order-changed();
+    callback copy-clip(id: int); // coller celui-ci en premier
+    callback remove-clip(id: int);
+    callback clear-clips();
+
+    // Historique
+    in property <[HistoryRow]> history;
+    in property <bool> history-is-empty;
+    in-out property <string> query;
+    in-out property <bool> confirm-clear;
+    callback query-changed();
+    callback restore-clip(id: int);
+    callback remove-history(id: int);
+    callback clear-history();
+
+    // Paramètres
+    in-out property <bool> autostart;
+    in-out property <bool> tray: true;
+    in-out property <int> default-order;
+    in-out property <int> separator;
+    in-out property <bool> keep-history: true;
+    in-out property <int> retention: 3;
+    in-out property <int> theme-mode: 2;
+    in-out property <int> color; // 0 = Rust, 1 = Violet
+    callback settings-changed();
+}

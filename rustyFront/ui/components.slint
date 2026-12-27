@@ -1,0 +1,216 @@
+// Les briques réutilisées par toutes les pages.
+
+import { Theme, Icons } from "theme.slint";
+
+// Un rectangle aux coins « smooth » (squircle), comme dans la maquette.
+//
+// Un vrai squircle serait un tracé `Path`, que Slint recalcule à chaque image :
+// le défilement devenait lent. Un arrondi classique de 0,54 fois le rayon passe
+// au même endroit dans le coin, et se dessine beaucoup plus vite.
+export component Squircle inherits Rectangle {
+    in property <length> radius: 10px;
+    in property <brush> fill: transparent;
+    in property <brush> stroke: transparent;
+
+    background: root.fill;
+    border-width: 1px;
+    border-color: root.stroke;
+    border-radius: min(root.radius, self.width / 2, self.height / 2) * 0.54;
+}
+
+export component Icon inherits Image {
+    in property <length> size: 17px;
+    width: root.size;
+    height: root.size;
+    colorize: Theme.muted;
+}
+
+// Une zone cliquable, à la souris comme au clavier (Tab puis Entrée ou Espace).
+export component Pressable {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <length> focus-radius: 10px;
+    out property <bool> hovered: touch.has-hover && root.enabled;
+    out property <bool> focused: scope.has-focus;
+    callback clicked();
+
+    forward-focus: scope;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    @children
+
+    if scope.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.ink;
+        border-radius: root.focus-radius;
+    }
+}
+
+// Bouton discret : une icône et un texte, sans contour.
+export component TextButton inherits Pressable {
+    in property <image> icon;
+    min-height: 44px;
+
+    Squircle { fill: root.hovered ? Theme.side : transparent; }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; }
+        }
+        Text {
+            text: root.label;
+            color: Theme.muted;
+            font-size: 14px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Bouton carré avec seulement une icône.
+export component IconButton inherits Pressable {
+    in property <image> icon;
+    in property <length> icon-size: 17px;
+    in property <length> radius: 10px;
+    width: 44px;
+    height: 44px;
+
+    Squircle {
+        radius: root.radius;
+        fill: root.hovered ? Theme.side : transparent;
+    }
+    Icon { source: root.icon; size: root.icon-size; }
+}
+
+// Une touche de clavier, par exemple « Ctrl+C ».
+export component KeyLabel {
+    in property <string> text;
+    in property <color> color: Theme.muted;
+    in property <color> border: Theme.line;
+    in property <brush> background: Theme.paper;
+    vertical-stretch: 0;
+    horizontal-stretch: 0;
+
+    Rectangle {
+        border-width: 1px;
+        border-color: root.border;
+        border-radius: 6px;
+        background: root.background;
+    }
+    HorizontalLayout {
+        padding: 3px;
+        padding-left: 7px;
+        padding-right: 7px;
+        Text {
+            text: root.text;
+            color: root.color;
+            font-size: 12px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Choix entre quelques options côte à côte.
+export component Switcher {
+    in property <[string]> options;
+    in-out property <int> selected;
+    callback changed();
+    horizontal-stretch: 0;
+
+    Squircle { radius: 12px; fill: Theme.side; stroke: Theme.line; }
+    HorizontalLayout {
+        padding: 4px;
+        spacing: 2px;
+        for option[index] in root.options: tab := Pressable {
+            property <bool> active: index == root.selected;
+            label: option;
+            min-height: 44px;
+            clicked => {
+                root.selected = index;
+                root.changed();
+            }
+
+            Squircle {
+                fill: tab.active ? Theme.paper : transparent;
+                stroke: tab.active ? Theme.line : transparent;
+            }
+            HorizontalLayout {
+                padding-left: 13px;
+                padding-right: 13px;
+                Text {
+                    text: option;
+                    font-family: Theme.mono-font;
+                    font-size: 14px;
+                    font-weight: 500;
+                    letter-spacing: 0.8px;
+                    color: tab.active || tab.hovered ? Theme.ink : Theme.muted;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+// Le message affiché à la place d'une liste vide.
+export component EmptyState {
+    in property <image> icon;
+    in property <string> title;
+
+    Squircle {
+        radius: 16px;
+        fill: Theme.paper;
+        stroke: Theme.line;
+    }
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Squircle {
+                width: 48px;
+                height: 48px;
+                radius: 12px;
+                fill: Theme.side;
+                stroke: Theme.line;
+                Icon { source: root.icon; size: 22px; }
+            }
+        }
+        Rectangle { height: 12px; }
+        Text {
+            text: root.title;
+            color: Theme.ink;
+            font-size: 14px;
+            font-weight: 600;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: 4px; }
+        HorizontalLayout {
+            alignment: center;
+            @children
+        }
+    }
+}

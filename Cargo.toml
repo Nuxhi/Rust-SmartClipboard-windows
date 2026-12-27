@@ -1,0 +1,33 @@
+[package]
+name = "rusty"
+version = "0.2.0"
+edition = "2024"
+description = "Presse-papiers multiple, natif et léger, pour Windows"
+license = "MIT"
+
+# Un seul programme, rusty.exe, fait à partir des deux dossiers.
+[dependencies]
+rustyBack = { path = "rustyBack" }
+rustyFront = { path = "rustyFront" }
+
+# `cargo test` et les autres commandes concernent tout le projet.
+[workspace]
+members = ["rustyBack", "rustyFront"]
+default-members = [".", "rustyBack", "rustyFront"]
+
+# Réglages de `cargo build` et `cargo run`. Sans optimisation, dessiner
+# l'interface est très lent. La première compilation est un peu plus longue.
+[profile.dev]
+opt-level = 1
+# En cas de plantage, on garde le fichier et la ligne, mais pas les informations
+# pour un débogueur : elles prenaient plusieurs Go dans `target/`.
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+# Réglages de `cargo build --release` : un exécutable petit et rapide.
+[profile.release]
+lto = "thin"
+panic = "abort"
+strip = true

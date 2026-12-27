@@ -1,0 +1,244 @@
+// Page « Paramètres ».
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "../theme.slint";
+import { AppState } from "../state.slint";
+import { Squircle, Icon, Pressable, KeyLabel } from "../components.slint";
+
+component Label inherits Text {
+    color: Theme.ink;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+// Une carte avec un titre et des lignes.
+component Group {
+    in property <string> title;
+    Squircle { radius: 16px; fill: Theme.paper; stroke: Theme.line; }
+    VerticalLayout {
+        padding: 9px;
+        padding-left: 17px;
+        padding-right: 17px;
+        Text {
+            height: 28px;
+            text: root.title;
+            color: Theme.ink;
+            font-size: 14px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        @children
+    }
+}
+
+component ToggleRow inherits Pressable {
+    in-out property <bool> checked;
+    callback changed();
+    height: 44px;
+    accessible-role: switch;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    clicked => {
+        root.checked = !root.checked;
+        root.changed();
+    }
+
+    HorizontalLayout {
+        Label { text: root.label; }
+        Rectangle { }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 36px;
+                height: 20px;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: root.checked ? Theme.ink : Theme.muted;
+                background: root.checked ? Theme.ink : Theme.side;
+                Rectangle {
+                    x: root.checked ? parent.width - self.width - 4px : 4px;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 6px;
+                    background: root.checked ? Theme.paper : Theme.muted;
+                }
+            }
+        }
+    }
+}
+
+component SelectRow {
+    in property <string> label;
+    in property <[string]> options;
+    in-out property <int> selected;
+    callback changed();
+    height: 56px;
+
+    HorizontalLayout {
+        Label { text: root.label; }
+        Rectangle { }
+        VerticalLayout {
+            alignment: center;
+            button := Pressable {
+                label: root.label + " : " + root.options[root.selected];
+                width: 190px;
+                height: 44px;
+                clicked => { popup.show(); }
+
+                Squircle {
+                    fill: button.hovered ? Theme.side : Theme.bg;
+                    stroke: Theme.line;
+                }
+                Label { x: 12px; text: root.options[root.selected]; }
+                Icon {
+                    x: parent.width - 27px;
+                    source: Icons.chevron;
+                    size: 15px;
+                    colorize: Theme.ink;
+                }
+
+                popup := PopupWindow {
+                    y: button.height + 4px;
+                    width: button.width;
+                    height: root.options.length * 36px + 10px;
+                    Squircle {
+                        fill: Theme.paper;
+                        stroke: Theme.line;
+                        VerticalLayout {
+                            padding: 5px;
+                            for option[index] in root.options: Pressable {
+                                property <bool> active: index == root.selected;
+                                label: option;
+                                height: 36px;
+                                clicked => {
+                                    root.selected = index;
+                                    root.changed();
+                                    popup.close();
+                                }
+                                Squircle {
+                                    radius: 8px;
+                                    fill: parent.hovered || parent.active ? Theme.side : transparent;
+                                }
+                                Label {
+                                    x: 8px;
+                                    text: option;
+                                    color: parent.active ? Theme.strong-accent : Theme.ink;
+                                    font-weight: parent.active ? 600 : 400;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ShortcutRow {
+    in property <string> label;
+    in property <string> keys;
+    height: 37px;
+    HorizontalLayout {
+        Label { text: root.label; }
+        Rectangle { }
+        VerticalLayout {
+            alignment: center;
+            KeyLabel { text: root.keys; }
+        }
+    }
+}
+
+export component SettingsPage {
+    // Plus large que la page, pour que la barre de défilement
+    // passe à côté des cartes et non dessus.
+    ScrollView {
+        x: 0px;
+        width: parent.width + 12px;
+        height: 100%;
+        VerticalLayout {
+            padding-bottom: 20px;
+            padding-right: 12px;
+            spacing: 12px;
+            alignment: start;
+
+            Group {
+                title: "Général";
+                ToggleRow {
+                    label: "Lancer au démarrage de Windows";
+                    checked <=> AppState.autostart;
+                    changed => { AppState.settings-changed(); }
+                }
+                Divider { }
+                ToggleRow {
+                    label: "Réduire dans la barre des applications";
+                    checked <=> AppState.tray;
+                    changed => { AppState.settings-changed(); }
+                }
+            }
+            Group {
+                title: "Collage";
+                SelectRow {
+                    label: "Ordre par défaut";
+                    options: ["1 2 3", "3 2 1"];
+                    selected <=> AppState.default-order;
+                    changed => {
+                        AppState.settings-changed();
+                        AppState.order = AppState.default-order;
+                        AppState.order-changed();
+                    }
+                }
+                Divider { }
+                SelectRow {
+                    label: "Séparateur pour « Tout coller »";
+                    options: ["Retour à la ligne", "Espace", "Virgule"];
+                    selected <=> AppState.separator;
+                    changed => { AppState.settings-changed(); }
+                }
+            }
+            Group {
+                title: "Historique";
+                ToggleRow {
+                    label: "Conserver l’historique";
+                    checked <=> AppState.keep-history;
+                    changed => { AppState.settings-changed(); }
+                }
+                Divider { }
+                SelectRow {
+                    label: "Durée de conservation";
+                    options: ["24 heures", "7 jours", "30 jours", "Sans limite"];
+                    selected <=> AppState.retention;
+                    changed => { AppState.settings-changed(); }
+                }
+            }
+            Group {
+                title: "Raccourcis";
+                ShortcutRow { label: "Copier"; keys: "Ctrl+C"; }
+                Divider { }
+                ShortcutRow { label: "Coller le suivant"; keys: "Ctrl+V"; }
+                Divider { }
+                ShortcutRow { label: "Tout coller"; keys: "Ctrl+Shift+V"; }
+            }
+            Group {
+                title: "Apparence";
+                SelectRow {
+                    label: "Thème de l’application";
+                    options: ["Clair", "Sombre", "Système"];
+                    selected <=> AppState.theme-mode;
+                    changed => { AppState.settings-changed(); }
+                }
+                Divider { }
+                SelectRow {
+                    label: "Couleur";
+                    options: ["Rust", "Violet"];
+                    selected <=> AppState.color;
+                    changed => { AppState.settings-changed(); }
+                }
+            }
+        }
+    }
+}

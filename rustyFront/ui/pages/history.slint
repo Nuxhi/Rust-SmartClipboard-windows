@@ -1,0 +1,207 @@
+// Page « Historique » : tout ce qui a été copié, groupé par jour.
+
+import { ListView } from "std-widgets.slint";
+import { Theme, Icons } from "../theme.slint";
+import { AppState } from "../state.slint";
+import { Squircle, Icon, Pressable, TextButton, EmptyState } from "../components.slint";
+import { ClipCard } from "../clip-card.slint";
+
+component SearchField {
+    width: 320px;
+    height: 44px;
+
+    Squircle { fill: Theme.paper; stroke: Theme.line; }
+    if input.has-focus: Rectangle {
+        border-width: 2px;
+        border-color: Theme.ink;
+        border-radius: 10px;
+    }
+    Icon { x: 12px; source: Icons.search; size: 16px; }
+    if input.text == "": Text {
+        x: 36px;
+        text: "Rechercher dans l’historique";
+        color: Theme.muted;
+        font-size: 14px;
+    }
+    input := TextInput {
+        x: 36px;
+        width: parent.width - 48px;
+        height: 100%;
+        text <=> AppState.query;
+        color: Theme.ink;
+        selection-background-color: Theme.accent;
+        selection-foreground-color: Theme.on-accent;
+        font-size: 14px;
+        single-line: true;
+        vertical-alignment: center;
+        accessible-role: text-input;
+        accessible-label: "Rechercher dans l’historique";
+        edited => { AppState.query-changed(); }
+    }
+}
+
+export component HistoryPage {
+    VerticalLayout {
+        HorizontalLayout {
+            padding-bottom: 16px;
+            SearchField { }
+            Rectangle { }
+            TextButton {
+                icon: Icons.trash;
+                label: "Effacer l’historique";
+                enabled: !AppState.history-is-empty;
+                clicked => { AppState.confirm-clear = true; }
+            }
+        }
+
+        if AppState.history.length > 0: Rectangle {
+            vertical-stretch: 1;
+            // Plus large que la page, pour que la barre de défilement
+            // passe à côté des cartes et non dessus.
+            ListView {
+                x: 0px;
+                width: parent.width + 12px;
+                height: 100%;
+                for row[index] in AppState.history: VerticalLayout {
+                    padding-right: 12px;
+                    if row.day != "": VerticalLayout {
+                        padding-top: index == 0 ? 0px : 8px;
+                        padding-left: 4px;
+                        padding-bottom: 8px;
+                        Text {
+                            text: row.day;
+                            color: Theme.muted;
+                            font-size: 14px;
+                            font-weight: 600;
+                        }
+                    }
+                    if row.day == "": VerticalLayout {
+                        padding-bottom: 8px;
+                        ClipCard {
+                            item: row.clip;
+                            act => { AppState.restore-clip(row.clip.id); }
+                            remove => { AppState.remove-history(row.clip.id); }
+                        }
+                    }
+                }
+            }
+        }
+
+        if AppState.history.length == 0: EmptyState {
+            vertical-stretch: 1;
+            icon: AppState.history-is-empty ? Icons.history : Icons.search;
+            title: AppState.history-is-empty
+                ? "Ton historique est vide."
+                : "Aucun résultat pour cette recherche.";
+            if AppState.history-is-empty: Text {
+                text: "Les textes que tu copies apparaîtront ici.";
+                color: Theme.muted;
+                font-size: 14px;
+            }
+        }
+
+        Text {
+            height: 32px;
+            text: AppState.status;
+            color: Theme.muted;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component DialogButton inherits Pressable {
+    in property <bool> primary;
+    min-height: 44px;
+    Squircle {
+        fill: root.primary ? (root.hovered ? Theme.accent-hover : Theme.accent)
+            : root.hovered ? Theme.side : transparent;
+        stroke: root.primary ? transparent : Theme.line;
+    }
+    HorizontalLayout {
+        padding-left: 17px;
+        padding-right: 17px;
+        Text {
+            text: root.label;
+            color: root.primary ? Theme.on-accent : Theme.ink;
+            font-size: 14px;
+            font-weight: root.primary ? 600 : 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// La confirmation avant de tout effacer, par-dessus toute la fenêtre.
+export component ConfirmClear {
+    function close() {
+        AppState.confirm-clear = false;
+    }
+
+    init => { cancel.focus(); }
+
+    Rectangle { background: #00000066; }
+    // Bloque les clics vers la page située derrière.
+    TouchArea { }
+
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.close();
+                return accept;
+            }
+            // Tab reste entre les deux boutons.
+            if (event.text == Key.Tab || event.text == Key.Backtab) {
+                if (cancel.focused) {
+                    confirm.focus();
+                } else {
+                    cancel.focus();
+                }
+                return accept;
+            }
+            return reject;
+        }
+
+        Squircle {
+            width: 420px;
+            height: 160px;
+            radius: 16px;
+            fill: Theme.paper;
+            stroke: Theme.line;
+            accessible-role: groupbox;
+            accessible-label: "Effacer tout l’historique ?";
+
+            VerticalLayout {
+                padding: 21px;
+                Text {
+                    text: "Effacer tout l’historique ?";
+                    color: Theme.ink;
+                    font-size: 18px;
+                    font-weight: 600;
+                }
+                Rectangle { height: 4px; }
+                Text {
+                    text: "Cette action est définitive.";
+                    color: Theme.muted;
+                    font-size: 14px;
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    cancel := DialogButton {
+                        label: "Annuler";
+                        clicked => { root.close(); }
+                    }
+                    confirm := DialogButton {
+                        label: "Effacer";
+                        primary: true;
+                        clicked => {
+                            root.close();
+                            AppState.clear-history();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

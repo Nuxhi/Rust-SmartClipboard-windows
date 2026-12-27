@@ -1,0 +1,206 @@
+// La fenêtre : barre latérale, boutons de fenêtre et page affichée.
+
+import { Theme, ThemeMode, Icons } from "theme.slint";
+import { AppState, Page, ClipItem, HistoryRow } from "state.slint";
+import { Squircle, Icon, Pressable, IconButton, Switcher } from "components.slint";
+import { ClipboardPage } from "pages/clipboard.slint";
+import { HistoryPage, ConfirmClear } from "pages/history.slint";
+import { SettingsPage } from "pages/settings.slint";
+
+export { Theme, ThemeMode, AppState, Page, ClipItem, HistoryRow }
+
+component NavItem inherits Pressable {
+    in property <image> icon;
+    in property <Page> page;
+    property <bool> active: AppState.page == root.page;
+    property <color> content: root.active ? Theme.strong-accent
+        : root.hovered ? Theme.ink : Theme.muted;
+    height: 44px;
+    accessible-item-selected: root.active;
+    clicked => {
+        AppState.page = root.page;
+        AppState.status = "";
+    }
+
+    Squircle {
+        fill: root.active ? Theme.paper : root.hovered ? Theme.bg : transparent;
+        stroke: root.active ? Theme.line : transparent;
+    }
+    if root.active: Rectangle {
+        x: 1px;
+        width: 3px;
+        height: 24px;
+        border-top-right-radius: 3px;
+        border-bottom-right-radius: 3px;
+        background: Theme.accent;
+    }
+    HorizontalLayout {
+        padding-left: 13px;
+        padding-right: 13px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; colorize: root.content; }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.content;
+            font-size: 14px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Sidebar inherits Rectangle {
+    width: 210px;
+    background: Theme.side;
+
+    WindowMoveArea { }
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        background: Theme.line;
+    }
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 24px;
+        padding-right: 17px;
+        spacing: 4px;
+        HorizontalLayout {
+            padding-left: 4px;
+            spacing: 10px;
+            Squircle {
+                width: 36px;
+                height: 36px;
+                fill: Theme.paper;
+                stroke: Theme.line;
+                Icon { source: Icons.logo; size: 21px; colorize: Theme.ink; }
+            }
+            Text {
+                text: "rustyClipboard";
+                color: Theme.ink;
+                font-size: 16px;
+                font-weight: 600;
+                letter-spacing: -0.7px;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle { height: 24px; }
+        NavItem { label: "Presse-papier"; icon: Icons.clipboard; page: Page.clipboard; }
+        NavItem { label: "Historique"; icon: Icons.history; page: Page.history; }
+        Rectangle { vertical-stretch: 1; }
+        NavItem { label: "Paramètres"; icon: Icons.settings; page: Page.settings; }
+    }
+}
+
+component PageHeader {
+    HorizontalLayout {
+        padding-bottom: 20px;
+        VerticalLayout {
+            alignment: end;
+            spacing: 4px;
+            Text {
+                text: AppState.page == Page.clipboard ? "Presse-papier"
+                    : AppState.page == Page.history ? "Historique" : "Paramètres";
+                color: Theme.ink;
+                font-size: 24px;
+                font-weight: 600;
+                letter-spacing: -0.8px;
+            }
+            if AppState.page != Page.history: Text {
+                text: AppState.page == Page.settings
+                    ? "Personnalise le fonctionnement de rustyClipboard."
+                    : AppState.clips.length + (AppState.clips.length == 1
+                        ? " élément en attente" : " éléments en attente");
+                color: Theme.muted;
+                font-size: 14px;
+            }
+        }
+        Rectangle { }
+        if AppState.page == Page.clipboard: HorizontalLayout {
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { source: Icons.sort; size: 15px; }
+                }
+                Text {
+                    text: "Ordre";
+                    color: Theme.muted;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                }
+            }
+            Switcher {
+                options: ["1 2 3", "3 2 1"];
+                selected <=> AppState.order;
+                changed => { AppState.order-changed(); }
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "rustyClipboard";
+    icon: @image-url("icons/logo.svg");
+    no-frame: true;
+    resize-border-width: 5px;
+    preferred-width: 960px;
+    preferred-height: 638px;
+    min-width: 760px;
+    min-height: 480px;
+    background: Theme.bg;
+    default-font-family: "Segoe UI Variable";
+    default-font-size: 14px;
+
+    HorizontalLayout {
+        Sidebar { }
+        VerticalLayout {
+            Rectangle {
+                height: 44px;
+                WindowMoveArea { }
+                HorizontalLayout {
+                    alignment: end;
+                    IconButton {
+                        icon: Icons.minus;
+                        icon-size: 14px;
+                        radius: 0px;
+                        label: "Réduire la fenêtre";
+                        clicked => { root.minimized = true; }
+                    }
+                    IconButton {
+                        icon: Icons.square;
+                        icon-size: 14px;
+                        radius: 0px;
+                        label: root.maximized ? "Restaurer la taille" : "Agrandir la fenêtre";
+                        clicked => { root.maximized = !root.maximized; }
+                    }
+                    IconButton {
+                        icon: Icons.close;
+                        icon-size: 14px;
+                        radius: 0px;
+                        label: "Fermer la fenêtre";
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            VerticalLayout {
+                padding-top: 8px;
+                padding-left: 28px;
+                padding-right: 28px;
+                PageHeader { }
+                if AppState.page == Page.clipboard: ClipboardPage { vertical-stretch: 1; }
+                if AppState.page == Page.history: HistoryPage { vertical-stretch: 1; }
+                if AppState.page == Page.settings: SettingsPage { vertical-stretch: 1; }
+            }
+        }
+    }
+
+    if AppState.confirm-clear: ConfirmClear {
+        width: 100%;
+        height: 100%;
+    }
+}

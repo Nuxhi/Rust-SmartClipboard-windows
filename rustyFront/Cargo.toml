@@ -1,0 +1,44 @@
+[package]
+name = "rustyFront"
+version = "0.1.0"
+edition = "2024"
+description = "L'interface graphique de rustyClipboad"
+license = "MIT"
+
+[lib]
+name = "rusty_front"
+
+# Slint dessine l'interface. On ne garde que le nécessaire :
+# - backend-winit : la fenêtre Windows
+# - renderer-software : dessin sans carte graphique, pour utiliser peu de mémoire
+# - accessibility : compatibilité avec les lecteurs d'écran
+# - unstable-winit-030 : arrondir la fenêtre elle-même
+[dependencies]
+# Pour les messages échangés avec le presse-papiers.
+rustyBack = { path = "../rustyBack" }
+
+slint = { version = "1.19", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-software",
+    "accessibility",
+    "unstable-winit-030",
+] }
+
+# Dates et heures locales, pour l'historique.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+# L'API Windows, pour dialoguer avec rustyBack.
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Transforme les fichiers .slint en code Rust pendant la compilation.
+[build-dependencies]
+slint-build = "1.19"
+

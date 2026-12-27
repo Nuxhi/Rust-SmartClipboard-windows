@@ -1,0 +1,113 @@
+// Page « Presse-papier » : les textes en attente de collage.
+
+import { ListView } from "std-widgets.slint";
+import { Theme, Icons } from "../theme.slint";
+import { AppState } from "../state.slint";
+import { Squircle, Icon, Pressable, KeyLabel, EmptyState } from "../components.slint";
+import { ClipCard } from "../clip-card.slint";
+
+component ColumnTitle inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+export component ClipboardPage {
+    property <bool> has-clips: AppState.clips.length > 0;
+
+    VerticalLayout {
+        if root.has-clips: HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            padding-bottom: 8px;
+            ColumnTitle { text: "FILE DE COLLAGE"; }
+            Rectangle { }
+            ColumnTitle { text: "COPIÉ À"; }
+        }
+        if root.has-clips: Rectangle {
+            vertical-stretch: 1;
+            // Plus large que la page, pour que la barre de défilement
+            // passe à côté des cartes et non dessus.
+            ListView {
+                x: 0px;
+                width: parent.width + 12px;
+                height: 100%;
+                for clip[index] in AppState.clips: VerticalLayout {
+                    padding-right: 12px;
+                    padding-bottom: 8px;
+                    ClipCard {
+                        item: clip;
+                        index: index;
+                        act => { AppState.copy-clip(clip.id); }
+                        remove => { AppState.remove-clip(clip.id); }
+                    }
+                }
+            }
+        }
+
+        if !root.has-clips: EmptyState {
+            vertical-stretch: 1;
+            icon: Icons.clipboard;
+            title: AppState.connected ? "Rien à coller pour l’instant."
+                : "Le presse-papiers ne répond pas.";
+            HorizontalLayout {
+                spacing: 5px;
+                Text {
+                    text: "Copie un texte avec";
+                    color: Theme.muted;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                }
+                KeyLabel { text: "Ctrl+C"; }
+            }
+        }
+
+        Rectangle { height: 16px; }
+        Rectangle { height: 1px; background: Theme.line; }
+
+        HorizontalLayout {
+            padding-top: 14px;
+            padding-bottom: 14px;
+            spacing: 10px;
+            Text {
+                horizontal-stretch: 1;
+                text: AppState.status;
+                color: Theme.muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: text;
+            }
+            clear := Pressable {
+                property <color> content: self.enabled ? Theme.on-accent : Theme.muted;
+                label: "Vider la liste";
+                enabled: root.has-clips;
+                min-height: 44px;
+                clicked => { AppState.clear-clips(); }
+
+                Squircle {
+                    fill: !clear.enabled ? Theme.side
+                        : clear.hovered ? Theme.accent-hover : Theme.accent;
+                    stroke: clear.enabled ? transparent : Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 10px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon { source: Icons.trash; colorize: clear.content; }
+                    }
+                    Text {
+                        text: "Vider la liste";
+                        color: clear.content;
+                        font-size: 14px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

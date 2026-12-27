@@ -1,0 +1,86 @@
+// Les couleurs de l'application. Pour changer une teinte, c'est ici.
+
+import { Palette } from "std-widgets.slint";
+
+struct Colors {
+    bg: color,
+    side: color,
+    paper: color,
+    line: color,
+    ink: color,
+    muted: color,
+    accent: color,
+    on-accent: color,
+}
+
+export enum ThemeMode { light, dark, system }
+
+export global Theme {
+    // Deux palettes : Rust (orangé) ou Violet.
+    in-out property <bool> violet: false;
+
+    // Slint suit le thème de Windows tant qu'on ne lui en impose pas un.
+    property <color> slint-background: Palette.background;
+    out property <bool> dark: slint-background.to-hsv().value < 0.5;
+
+    property <Colors> rust-light: {
+        bg: #F7F6F5, side: #EFEDEB, paper: #FFFFFF, line: #E0DCD9,
+        ink: #211D1B, muted: #6B625D, accent: #C2491D, on-accent: #FFFFFF,
+    };
+    property <Colors> rust-dark: {
+        bg: #181615, side: #1F1C1B, paper: #262221, line: #38322F,
+        ink: #F3EFED, muted: #ABA19B, accent: #F0814F, on-accent: #211D1B,
+    };
+    property <Colors> violet-light: {
+        bg: #F7F7FA, side: #EEEEF4, paper: #FFFFFF, line: #DEDEE8,
+        ink: #1C1B24, muted: #636172, accent: #6D4AE0, on-accent: #FFFFFF,
+    };
+    property <Colors> violet-dark: {
+        bg: #15151B, side: #1C1C24, paper: #23232D, line: #353542,
+        ink: #F1F0F6, muted: #A3A1B3, accent: #A78BFA, on-accent: #1C1B24,
+    };
+    property <Colors> current: violet
+        ? (dark ? violet-dark : violet-light)
+        : (dark ? rust-dark : rust-light);
+
+    out property <color> bg: current.bg;
+    out property <color> side: current.side;
+    out property <color> paper: current.paper;
+    out property <color> line: current.line;
+    out property <color> ink: current.ink;
+    out property <color> muted: current.muted;
+    out property <color> accent: current.accent;
+    out property <color> on-accent: current.on-accent;
+
+    // Couleurs calculées à partir des précédentes.
+    out property <color> highlight: accent.mix(paper, 5%);
+    out property <color> highlight-line: accent.mix(line, 57%);
+    out property <color> pill: accent.mix(paper, 10%);
+    out property <color> strong-accent: accent.mix(ink, 82%);
+    out property <color> accent-hover: accent.mix(ink, 90%);
+
+    out property <string> mono-font: "Consolas";
+
+    public function set-mode(mode: ThemeMode) {
+        Palette.color-scheme = mode == ThemeMode.light ? ColorScheme.light
+            : mode == ThemeMode.dark ? ColorScheme.dark
+            : ColorScheme.unknown;
+    }
+}
+
+export global Icons {
+    out property <image> logo: @image-url("icons/logo.svg");
+    out property <image> clipboard: @image-url("icons/clipboard.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> copy: @image-url("icons/copy.svg");
+    out property <image> trash: @image-url("icons/trash.svg");
+    out property <image> arrow: @image-url("icons/arrow.svg");
+    out property <image> sort: @image-url("icons/sort.svg");
+    out property <image> minus: @image-url("icons/minus.svg");
+    out property <image> square: @image-url("icons/square.svg");
+    out property <image> close: @image-url("icons/close.svg");
+    out property <image> chevron: @image-url("icons/chevron.svg");
+    out property <image> history: @image-url("icons/history.svg");
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> restore: @image-url("icons/restore.svg");
+}
