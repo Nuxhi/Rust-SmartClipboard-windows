@@ -40,5 +40,6 @@ aperçu en direct.
 
 ## Licence de Slint
 
-Slint est gratuit pour une application de bureau, à condition de le mentionner
-dans l'application ou sur sa page de téléchargement. À faire avant de la publier.
+Slint est gratuit pour une application de bureau, à condition d'afficher son
+logo. Il est dans la page « À propos » (`ui/pages/about.slint`) et dans le README
+principal : ne le retire pas des deux.

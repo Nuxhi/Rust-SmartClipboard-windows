@@ -15,10 +15,11 @@ export struct HistoryRow {
     clip: ClipItem,
 }
 
-export enum Page { clipboard, history, settings }
+export enum Page { clipboard, history, settings, about }
 
 export global AppState {
     in-out property <Page> page: Page.clipboard;
+    in property <string> version;
     in-out property <string> status;
     // Faux si le presse-papiers ne répond pas.
     in property <bool> connected: true;

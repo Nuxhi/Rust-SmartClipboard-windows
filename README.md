@@ -8,6 +8,9 @@ Rust-SmartClipboard-windows/
 ├── src/main.rs   le point d'entrée : démarre le presse-papiers ou l'interface
 ├── rustyBack/    le code du presse-papiers (icône près de l'horloge, raccourcis)
 ├── rustyFront/   le code de l'interface graphique
+├── icone/        l'icône de l'application (dessins .svg et fichier .ico)
+├── build.rs      ajoute l'icône et la version à rusty.exe
+├── outils/       le script qui crée le fichier des licences
 └── target/       les fichiers compilés (créé par cargo, jamais à modifier)
 ```
 
@@ -49,3 +52,20 @@ Pour ajouter une action :
 
 L'historique et les réglages sont dans `%APPDATA%\rustyClipboad`. L'historique
 est chiffré par Windows : seul ton compte utilisateur peut le relire.
+
+## Licence
+
+rustyClipboad est distribué sous licence [MIT](LICENSE).
+
+Les licences des bibliothèques contenues dans `rusty.exe` sont réunies dans
+[LICENCES-TIERCES.txt](LICENCES-TIERCES.txt). **À joindre à l'exe 
+
+```powershell
+python outils/licences.py
+```
+
+Son interface est faite avec [Slint](https://slint.dev), utilisé sous sa licence
+gratuite. Elle demande d'afficher ce logo, ici et dans la page « À propos » de
+l'application :
+
+[![#MadeWithSlint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-light.svg)](https://slint.dev)

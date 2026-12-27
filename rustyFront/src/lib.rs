@@ -39,6 +39,8 @@ fn open() -> Result<(), slint::PlatformError> {
     let ui = AppWindow::new()?;
     let store = Rc::new(RefCell::new(Store::default()));
 
+    let version = env!("CARGO_PKG_VERSION");
+    ui.global::<AppState>().set_version(version.into());
     connect(&ui, &store);
     listen_to_back(&ui, &store);
     send(&ui, Command::Hello, "");

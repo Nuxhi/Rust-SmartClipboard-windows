@@ -1,0 +1,137 @@
+// Page « À propos » : lien du projet, version, licence et bibliothèques.
+
+import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "../theme.slint";
+import { AppState } from "../state.slint";
+import { Squircle, Icon, Pressable } from "../components.slint";
+
+component Title inherits Text {
+    color: Theme.ink;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+component Line inherits Text {
+    color: Theme.muted;
+    font-size: 14px;
+    wrap: word-wrap;
+}
+
+component Card {
+    Squircle { radius: 16px; fill: Theme.paper; stroke: Theme.line; }
+    VerticalLayout {
+        padding: 17px;
+        spacing: 6px;
+        @children
+    }
+}
+
+// Une bibliothèque : son nom, à quoi elle sert, et son site au clic.
+component Library inherits Pressable {
+    in property <string> role;
+    in property <string> url;
+    height: 28px;
+    clicked => { Platform.open-url(root.url); }
+
+    HorizontalLayout {
+        Text {
+            width: 110px;
+            text: root.label;
+            color: root.hovered ? Theme.strong-accent : Theme.ink;
+            font-size: 14px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        Line { text: root.role; vertical-alignment: center; }
+    }
+}
+
+export component AboutPage {
+    // Plus large que la page, pour que la barre de défilement
+    // passe à côté des cartes et non dessus.
+    ScrollView {
+        x: 0px;
+        width: parent.width + 12px;
+        height: 100%;
+        VerticalLayout {
+            padding-bottom: 20px;
+            padding-right: 12px;
+            spacing: 12px;
+            alignment: start;
+
+            project := Pressable {
+                label: "Code du projet";
+                height: 62px;
+                clicked => {
+                    Platform.open-url("https://github.com/Nuxhi/Rust-SmartClipboard-windows");
+                }
+
+                Squircle {
+                    radius: 16px;
+                    fill: project.hovered ? Theme.highlight : Theme.paper;
+                    stroke: project.hovered ? Theme.highlight-line : Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 17px;
+                    padding-right: 17px;
+                    spacing: 14px;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon { source: Icons.code; size: 20px; colorize: Theme.strong-accent; }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Title { text: project.label; }
+                        Text {
+                            text: "github.com/Nuxhi/Rust-SmartClipboard-windows";
+                            color: Theme.muted;
+                            font-size: 12px;
+                            overflow: elide;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Icon { source: Icons.arrow; size: 16px; }
+                    }
+                }
+            }
+
+            Card {
+                Title { text: "rustyClipboard " + AppState.version; }
+                Line { text: "Un presse-papiers multiple pour Windows, créé par Nuxhi."; }
+                Line { text: "Logiciel libre et gratuit, sous licence MIT."; }
+            }
+
+            Card {
+                Title { text: "Fait en Rust, avec"; }
+                Library {
+                    label: "Slint";
+                    role: "L’interface graphique";
+                    url: "https://slint.dev";
+                }
+                Library {
+                    label: "winit";
+                    role: "La fenêtre de l’interface";
+                    url: "https://github.com/rust-windowing/winit";
+                }
+                Library {
+                    label: "windows-sys";
+                    role: "Le presse-papiers, le clavier et l’icône, par Microsoft";
+                    url: "https://github.com/microsoft/windows-rs";
+                }
+                Library {
+                    label: "chrono";
+                    role: "Les dates et les heures de l’historique";
+                    url: "https://github.com/chronotope/chrono";
+                }
+                // Ce logo est demandé par la licence gratuite de Slint : ne pas le retirer.
+                HorizontalLayout {
+                    alignment: center;
+                    AboutSlint { width: 280px; height: 120px; }
+                }
+            }
+        }
+    }
+}

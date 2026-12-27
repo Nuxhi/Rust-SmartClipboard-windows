@@ -1,6 +1,6 @@
 [package]
 name = "rustyBack"
-version = "0.1.2"
+version.workspace = true
 edition = "2024"
 description = "Presse-papiers multiple, natif et léger, pour Windows"
 license = "MIT"
