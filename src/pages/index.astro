@@ -1,0 +1,90 @@
+---
+import ArrowUpRight from 'reicon-react/icons/ArrowUpRight';
+import Download from 'reicon-react/icons/Download';
+import Github from 'reicon-react/icons/Github';
+import InfoCircle from 'reicon-react/icons/InfoCircle';
+import CursorLayer from '../components/CursorLayer';
+import Features from '../components/Features';
+import HeroTitle from '../components/HeroTitle';
+import Loader from '../components/Loader';
+import ThemeScroll from '../components/ThemeScroll';
+import TechText from '../components/reactbits/TechText';
+import Layout from '../layouts/Layout.astro';
+import logo from '../logo.svg?url';
+import slintBadge from '../made-with-slint.svg?url';
+import { site } from '../site';
+---
+<Layout
+  title="rustyClipboard, le presse-papiers multiple pour Windows"
+  description="Copie 1, 2, 3 puis colle 1, 2, 3. Un presse-papiers multiple pour Windows, natif, léger et gratuit."
+>
+  <Loader client:load />
+  <CursorLayer client:load />
+
+  <header class="nav" id="nav">
+    <span class="nav-glow" aria-hidden="true"></span>
+    <a class="brand" href="#accueil"><img src={logo} width="30" height="30" alt="" />{site.name}</a>
+    <nav aria-label="Navigation principale">
+      <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#themes">Thèmes</a>
+      <a href={site.repo}>GitHub</a>
+      <a class="button button-dark button-small" href={site.download}>Télécharger</a>
+    </nav>
+  </header>
+
+  <script>
+    // La lueur du bandeau suit la souris, ou le lien choisi au clavier.
+    const nav = document.querySelector<HTMLElement>('#nav')!;
+    const aim = (x: number, y: number) => {
+      const box = nav.getBoundingClientRect();
+      nav.style.setProperty('--glow-x', `${x - box.left}px`);
+      nav.style.setProperty('--glow-y', `${y - box.top}px`);
+    };
+    nav.addEventListener('pointermove', e => aim(e.clientX, e.clientY), { passive: true });
+    nav.addEventListener('focusin', e => {
+      const link = (e.target as HTMLElement).getBoundingClientRect();
+      aim(link.left + link.width / 2, link.top + link.height / 2);
+    });
+  </script>
+
+  <main>
+    <section id="accueil" class="hero">
+      <HeroTitle client:load />
+      <p>Le presse-papiers multiple pour Windows. Copie tout d’un coup, puis colle dans l’ordre.</p>
+      <div class="actions">
+        <a class="button button-light" href={site.download}><Download size={19} />Télécharger</a>
+        <a class="button button-dark" href="#a-propos"><InfoCircle size={19} />À propos</a>
+      </div>
+    </section>
+
+    <section id="fonctionnalites" class="features">
+      <h2>Une mémoire de plus d’un texte.</h2>
+      <Features client:visible />
+    </section>
+
+    <ThemeScroll client:load />
+  </main>
+
+  <footer id="a-propos" class="footer">
+    <div class="footer-word">
+      <TechText
+        client:visible={{ rootMargin: '0px 0px -30% 0px' }}
+        text={site.name}
+        fontFamily='"Geist Variable", sans-serif'
+        fontSize={320}
+        color="#f5f5f4"
+        accentColor="#ff5a36"
+        intro="assemble"
+      />
+    </div>
+    <div class="footer-info">
+      <p>Créé par <a href={site.author}>Nuxhi</a>. Libre et gratuit, sous <a href={site.license}>licence MIT</a>. Version {site.version}.</p>
+      <div class="actions">
+        <a class="button button-light" href={site.download}><Download size={19} />Télécharger</a>
+        <a class="button button-dark" href={site.repo}><Github size={19} />Code source<ArrowUpRight size={16} /></a>
+      </div>
+      <!-- Demandé par la licence gratuite de Slint : ne pas retirer. -->
+      <!-- <a class="slint" href="https://slint.dev"><img src={slintBadge} width="131" height="60" alt="Made with Slint" loading="lazy" /></a>-->
+    </div>
+  </footer>
+</Layout>

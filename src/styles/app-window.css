@@ -1,0 +1,65 @@
+/* La fenêtre de l'application. 1em = 16 px dans la vraie fenêtre de 960 px. */
+.aw-frame { container-type: inline-size; }
+.aw {
+  --bg: #f3f3f2; --paper: #fff; --line: #dcdcd9; --ink: #141413; --muted: #62625f;
+  --accent: #d13f16; --hover: #1414130d; --side: linear-gradient(#fff, #fbfbfa);
+  --selected: linear-gradient(90deg, #e6e6e4, #efefed);
+  display: flex; height: 39.875em; overflow: hidden; border-radius: 0.7em;
+  background: var(--bg); color: var(--ink);
+  font-size: calc(100cqw / 60); line-height: 1.35;
+  box-shadow: 0 0 0 1px var(--line), 0 2.5em 5em -1.5em #0000004d;
+}
+.aw[data-theme='dark'] {
+  --bg: #0a0a0a; --paper: #1b1b1b; --line: #ffffff1f; --ink: #f5f5f4; --muted: #9c9c9a;
+  --accent: #ff5a36; --hover: #f5f5f412; --side: linear-gradient(#232323, #141414);
+  --selected: linear-gradient(90deg, #ffffff26, #ffffff12);
+}
+.aw small { display: block; color: var(--muted); font-size: 0.857em; }
+.aw hr { height: 1px; margin: 0.75em 0; border: 0; background: linear-gradient(90deg, transparent, var(--line), transparent); }
+.aw-side { display: flex; flex-direction: column; flex: none; width: 13.9em; margin: 0.625em 0 0.625em 0.625em; padding: 1.1em 0.625em 0.625em; border: 1px solid var(--line); border-radius: 1.4em; background: var(--side); }
+.aw-brand { display: flex; align-items: center; gap: 0.6em; padding-left: 0.7em; font-size: 1.06em; font-weight: 600; letter-spacing: -0.03em; line-height: 1.65; }
+.aw-brand svg { font-size: 0.94em; }
+.aw-nav { position: relative; display: flex; align-items: center; gap: 0.75em; height: 2.5em; margin-bottom: 0.125em; padding: 0 0.75em; border-radius: 1em; color: var(--muted); }
+.aw-nav span { flex: 1; font-size: 0.875em; }
+.aw-nav[data-active] { background: var(--selected); color: var(--ink); font-weight: 600; }
+.aw-nav[data-active]::before { content: ''; position: absolute; left: -0.625em; width: 0.19em; height: 1.25em; background: var(--accent); }
+.aw-grow { flex: 1; }
+.aw-about { display: flex; align-items: center; gap: 0.625em; padding: 0.4em 0.75em 0.4em 0.5em; }
+.aw-about > span:nth-child(2) { flex: 1; font-size: 0.81em; }
+.aw-about b { font-weight: 600; }
+.aw-info { display: grid; place-items: center; width: 2.1em; height: 2.1em; border: 1px solid var(--muted); border-radius: 50%; }
+.aw-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.aw-controls { display: flex; justify-content: flex-end; align-items: center; gap: 1.9em; height: 2.75em; padding-right: 0.95em; color: var(--muted); }
+.aw-page { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 1.75em; }
+.aw-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25em; }
+.aw-title { font-size: 1.875em; font-weight: 300; letter-spacing: -0.027em; }
+.aw-muted, .aw-order { color: var(--muted); font-size: 0.875em; }
+.aw-order { display: flex; align-items: center; gap: 0.5em; }
+.aw-switch { display: flex; margin-left: 0.3em; padding: 0.28em; border: 1px solid var(--line); border-radius: 1.4em; background: var(--paper); font-family: var(--mono); }
+.aw-switch i { padding: 0.5em 0.95em; border-radius: 1em; font-style: normal; font-weight: 500; }
+.aw-switch i[data-active] { background: var(--ink); color: var(--bg); }
+.aw-eyebrow { display: flex; justify-content: space-between; padding: 0 1.1em 0.55em; color: var(--muted); font-size: 0.69em; font-weight: 600; letter-spacing: 0.06em; }
+.aw-list { flex: 1; min-height: 0; overflow: hidden; }
+.aw-row { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s var(--ease), opacity 0.35s; }
+.aw-row[data-shown] { grid-template-rows: 1fr; opacity: 1; }
+.aw-row > div { overflow: hidden; }
+.aw-clip { display: flex; align-items: center; gap: 0.875em; height: 3.75em; padding: 0 0.75em; border: 1px solid transparent; border-bottom-color: var(--line); }
+.aw-row[data-next] .aw-clip { background: var(--paper); border-color: var(--line); border-radius: 1.1em; }
+.aw-num { width: 1.6em; color: var(--muted); font-size: 0.875em; }
+.aw-text { flex: 1; min-width: 0; }
+.aw-text > span { display: block; overflow: hidden; font-size: 0.875em; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.aw-text > span[data-code] { font-family: var(--mono); font-weight: 400; }
+.aw-text small { font-size: 0.75em; }
+.aw-next { display: none; align-items: center; gap: 0.4em; color: var(--accent); font-size: 0.75em; font-weight: 600; white-space: nowrap; }
+.aw-row[data-next] .aw-next { display: flex; }
+.aw-row[data-next] .aw-num { color: var(--accent); font-weight: 600; }
+.aw-time { width: 4.2em; color: var(--muted); font-size: 0.75em; text-align: right; }
+.aw-foot { display: flex; justify-content: flex-end; padding: 0.625em 0; }
+.aw-clear { display: flex; align-items: center; gap: 0.7em; height: 3.1em; padding: 0 1em; border: 1px solid var(--line); border-radius: 1.3em; background: var(--hover); font-size: 0.875em; font-weight: 500; }
+
+/* Sur téléphone : sans la barre latérale, pour rester lisible. */
+@container (max-width: 560px) {
+  .aw { height: 33em; font-size: calc(100cqw / 30); }
+  .aw-side, .aw-order, .aw-next { display: none !important; }
+  .aw-page { padding: 0 1em; }
+}

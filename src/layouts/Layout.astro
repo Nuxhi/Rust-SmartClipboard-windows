@@ -1,0 +1,36 @@
+---
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
+import '../styles/global.css';
+import '../styles/sections.css';
+import '../styles/app-window.css';
+import logo from '../logo.svg?url';
+
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#0a0a0a" />
+    <link rel="icon" type="image/svg+xml" href={logo} />
+    <script is:inline>
+      // Affiche l'écran de chargement. Sans JavaScript ou si les animations
+      // sont réduites, la page s'affiche tout de suite.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.dataset.loading = '';
+        // Secours : la page s'ouvre même si le chargement échoue.
+        setTimeout(() => delete document.documentElement.dataset.loading, 7000);
+      }
+    </script>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
