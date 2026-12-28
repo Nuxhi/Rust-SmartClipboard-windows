@@ -14,6 +14,12 @@ npm run check    # vérifier les types
 npm run build    # créer le site final dans dist/
 ```
 
+## Mettre en ligne
+
+Chaque `git push` sur la branche `web` publie le site sur
+https://nuxhi.github.io/Rust-SmartClipboard-windows/ en une ou deux minutes.
+L'avancement se voit dans l'onglet Actions du dépôt GitHub.
+
 ## Organisation
 
 ```
