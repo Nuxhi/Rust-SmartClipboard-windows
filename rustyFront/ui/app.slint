@@ -2,7 +2,7 @@
 
 import { Theme, ThemeMode, Icons } from "theme.slint";
 import { AppState, Page, ClipItem, HistoryRow } from "state.slint";
-import { Squircle, Icon, Pressable, IconButton, Switcher } from "components.slint";
+import { Squircle, Icon, Pressable, IconButton, Switcher, Reveal } from "components.slint";
 import { ClipboardPage } from "pages/clipboard.slint";
 import { HistoryPage, ConfirmClear } from "pages/history.slint";
 import { SettingsPage } from "pages/settings.slint";
@@ -13,131 +13,176 @@ export { Theme, ThemeMode, AppState, Page, ClipItem, HistoryRow }
 component NavItem inherits Pressable {
     in property <image> icon;
     in property <Page> page;
+    // Un point de couleur : quelque chose attend sur cette page.
+    in property <bool> dot;
     property <bool> active: AppState.page == root.page;
-    property <color> content: root.active ? Theme.strong-accent
-        : root.hovered ? Theme.ink : Theme.muted;
-    height: 44px;
+    property <color> content: root.active || root.hovered ? Theme.ink : Theme.muted;
+    height: 40px;
     accessible-item-selected: root.active;
     clicked => {
         AppState.page = root.page;
         AppState.status = "";
     }
 
+    // Le fond de la page active est dessiné par `Sidebar`, car il glisse.
     Squircle {
-        fill: root.active ? Theme.paper : root.hovered ? Theme.bg : transparent;
-        stroke: root.active ? Theme.line : transparent;
-    }
-    if root.active: Rectangle {
-        x: 1px;
-        width: 3px;
-        height: 24px;
-        border-top-right-radius: 3px;
-        border-bottom-right-radius: 3px;
-        background: Theme.accent;
+        radius: 18px;
+        fill: root.hovered && !root.active ? Theme.hover : transparent;
     }
     HorizontalLayout {
-        padding-left: 13px;
-        padding-right: 13px;
-        spacing: 10px;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
         VerticalLayout {
             alignment: center;
-            Icon { source: root.icon; colorize: root.content; }
+            Icon { source: root.icon; size: 16px; colorize: root.active ? Theme.active-icon : root.content; }
         }
         Text {
             horizontal-stretch: 1;
             text: root.label;
             color: root.content;
             font-size: 14px;
-            font-weight: 500;
+            font-weight: root.active ? 600 : 400;
             vertical-alignment: center;
+        }
+        if root.active: VerticalLayout {
+            alignment: center;
+            Icon { source: Icons.chevron-right; size: 13px; }
+        }
+        if root.dot && !root.active: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 7px;
+                height: 7px;
+                border-radius: 3.5px;
+                background: Theme.accent;
+            }
         }
     }
 }
 
-// Une petite ligne en bas de la barre latérale.
-component FooterItem inherits Pressable {
-    in property <image> icon;
-    in property <bool> active;
-    property <color> content: root.active ? Theme.strong-accent
-        : root.hovered ? Theme.ink : Theme.muted;
-    height: 30px;
+component SideLine inherits VerticalLayout {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    Rectangle { height: 1px; background: Theme.divider; }
+}
 
-    Squircle { fill: root.hovered || root.active ? Theme.bg : transparent; }
+// « À propos », en bas de la barre latérale.
+component AboutItem inherits Pressable {
+    property <bool> active: AppState.page == Page.about;
+    height: 52px;
+    label: "À propos";
+    accessible-item-selected: root.active;
+    clicked => {
+        AppState.page = Page.about;
+        AppState.status = "";
+    }
+
+    Squircle {
+        radius: 18px;
+        fill: root.hovered && !root.active ? Theme.hover : transparent;
+    }
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 13px;
-        spacing: 11px;
+        padding-left: 8px;
+        padding-right: 12px;
+        spacing: 10px;
         VerticalLayout {
             alignment: center;
-            Icon { source: root.icon; size: 14px; colorize: root.content; }
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                border-width: 1px;
+                border-color: root.active ? Theme.active-icon : Theme.muted;
+                Icon {
+                    source: Icons.info;
+                    size: 16px;
+                    colorize: root.active ? Theme.active-icon : Theme.ink;
+                }
+            }
         }
-        Text {
+        VerticalLayout {
             horizontal-stretch: 1;
-            text: root.label;
-            color: root.content;
-            font-size: 12px;
-            vertical-alignment: center;
+            alignment: center;
+            Text { text: root.label; color: Theme.ink; font-size: 13px; font-weight: 600; }
+            Text { text: "Version " + AppState.version; color: Theme.muted; font-size: 11px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { source: Icons.chevron-right; size: 13px; }
         }
     }
 }
 
+// Un panneau posé dans la fenêtre, sans en toucher les bords.
 component Sidebar inherits Rectangle {
-    width: 210px;
-    background: Theme.side;
+    width: 232px;
 
     WindowMoveArea { }
-    Rectangle {
-        x: parent.width - 1px;
-        width: 1px;
-        background: Theme.line;
-    }
-    VerticalLayout {
-        padding: 16px;
-        padding-top: 24px;
-        padding-right: 17px;
-        spacing: 4px;
-        HorizontalLayout {
-            padding-left: 4px;
-            spacing: 10px;
-            Squircle {
-                width: 36px;
-                height: 36px;
-                fill: Theme.paper;
-                stroke: Theme.line;
-                Icon { source: Icons.logo; size: 21px; colorize: Theme.ink; }
-            }
-            Text {
-                text: "rustyClipboard";
-                color: Theme.ink;
-                font-size: 16px;
-                font-weight: 600;
-                letter-spacing: -0.7px;
-                vertical-alignment: center;
+    Squircle {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 10px;
+        height: parent.height - 20px;
+        radius: 26px;
+        fill: Theme.sidebar;
+        stroke: Theme.border;
+
+        // Le fond de la page active, qui glisse d'un onglet à l'autre.
+        Squircle {
+            x: 10px;
+            y: AppState.page == Page.clipboard ? clipboard.y
+                : AppState.page == Page.history ? history.y
+                : AppState.page == Page.settings ? settings.y : about.y;
+            width: parent.width - 20px;
+            height: AppState.page == Page.about ? about.height : clipboard.height;
+            radius: 18px;
+            fill: Theme.selected;
+            animate y, height { duration: 280ms; easing: cubic-bezier(0.3, 0.1, 0.1, 1); }
+
+            // Le repère de couleur, posé sur le bord du panneau.
+            Rectangle {
+                x: -10px;
+                width: 3px;
+                height: 20px;
+                background: Theme.accent;
             }
         }
-        Rectangle { height: 24px; }
-        NavItem { label: "Presse-papier"; icon: Icons.clipboard; page: Page.clipboard; }
-        NavItem { label: "Historique"; icon: Icons.history; page: Page.history; }
-        Rectangle { vertical-stretch: 1; }
-        NavItem { label: "Paramètres"; icon: Icons.settings; page: Page.settings; }
+
         VerticalLayout {
-            padding-top: 6px;
-            padding-bottom: 4px;
-            Rectangle { height: 1px; background: Theme.line; }
-        }
-        FooterItem {
-            label: "Nuxhi sur GitHub";
-            icon: Icons.github;
-            clicked => { Platform.open-url("https://github.com/Nuxhi"); }
-        }
-        FooterItem {
-            label: "À propos";
-            icon: Icons.info;
-            active: AppState.page == Page.about;
-            clicked => {
-                AppState.page = Page.about;
-                AppState.status = "";
+            padding: 10px;
+            padding-top: 18px;
+            spacing: 2px;
+            HorizontalLayout {
+                padding-left: 12px;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { source: Icons.logo; size: 20px; colorize: Theme.ink; }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    height: 28px;
+                    text: "rustyClipboard";
+                    color: Theme.ink;
+                    font-size: 17px;
+                    font-weight: 600;
+                    letter-spacing: -0.5px;
+                    vertical-alignment: center;
+                }
             }
+            SideLine { }
+            clipboard := NavItem {
+                label: "Presse-papier";
+                icon: Icons.clipboard;
+                page: Page.clipboard;
+                dot: AppState.clips.length > 0;
+            }
+            history := NavItem { label: "Historique"; icon: Icons.history; page: Page.history; }
+            Rectangle { vertical-stretch: 1; }
+            settings := NavItem { label: "Paramètres"; icon: Icons.settings; page: Page.settings; }
+            SideLine { }
+            about := AboutItem { }
         }
     }
 }
@@ -153,8 +198,8 @@ component PageHeader {
                     : AppState.page == Page.history ? "Historique"
                     : AppState.page == Page.settings ? "Paramètres" : "À propos";
                 color: Theme.ink;
-                font-size: 24px;
-                font-weight: 600;
+                font-size: 30px;
+                font-weight: 300;
                 letter-spacing: -0.8px;
             }
             if AppState.page == Page.clipboard || AppState.page == Page.settings: Text {
@@ -182,17 +227,32 @@ component PageHeader {
                     vertical-alignment: center;
                 }
             }
-            Switcher {
-                options: ["1 2 3", "3 2 1"];
-                selected <=> AppState.order;
-                changed => { AppState.order-changed(); }
+            VerticalLayout {
+                alignment: center;
+                Switcher {
+                    options: ["1 2 3", "3 2 1"];
+                    selected <=> AppState.order;
+                    changed => { AppState.order-changed(); }
+                }
             }
         }
     }
 }
 
+// Une page : son titre, son contenu, et son arrivée en douceur.
+component PageFrame inherits Reveal {
+    vertical-stretch: 1;
+    VerticalLayout {
+        padding-left: 28px;
+        padding-right: 28px;
+        PageHeader { }
+        @children
+    }
+}
+
 export component AppWindow inherits Window {
     title: "rustyClipboard";
+
     icon: @image-url("../../icone/rusty.svg");
     no-frame: true;
     resize-border-width: 5px;
@@ -235,15 +295,17 @@ export component AppWindow inherits Window {
                     }
                 }
             }
-            VerticalLayout {
-                padding-top: 8px;
-                padding-left: 28px;
-                padding-right: 28px;
-                PageHeader { }
-                if AppState.page == Page.clipboard: ClipboardPage { vertical-stretch: 1; }
-                if AppState.page == Page.history: HistoryPage { vertical-stretch: 1; }
-                if AppState.page == Page.settings: SettingsPage { vertical-stretch: 1; }
-                if AppState.page == Page.about: AboutPage { vertical-stretch: 1; }
+            if AppState.page == Page.clipboard: PageFrame {
+                ClipboardPage { vertical-stretch: 1; }
+            }
+            if AppState.page == Page.history: PageFrame {
+                HistoryPage { vertical-stretch: 1; }
+            }
+            if AppState.page == Page.settings: PageFrame {
+                SettingsPage { vertical-stretch: 1; }
+            }
+            if AppState.page == Page.about: PageFrame {
+                AboutPage { vertical-stretch: 1; }
             }
         }
     }

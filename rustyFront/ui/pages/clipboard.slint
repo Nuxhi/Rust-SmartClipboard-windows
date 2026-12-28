@@ -3,27 +3,20 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
 import { AppState } from "../state.slint";
-import { Squircle, Icon, Pressable, KeyLabel, EmptyState } from "../components.slint";
+import { Squircle, Icon, Pressable, KeyLabel, EmptyState, Eyebrow } from "../components.slint";
 import { ClipCard } from "../clip-card.slint";
-
-component ColumnTitle inherits Text {
-    color: Theme.muted;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 1px;
-}
 
 export component ClipboardPage {
     property <bool> has-clips: AppState.clips.length > 0;
 
     VerticalLayout {
         if root.has-clips: HorizontalLayout {
-            padding-left: 4px;
-            padding-right: 4px;
-            padding-bottom: 8px;
-            ColumnTitle { text: "FILE DE COLLAGE"; }
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-bottom: 6px;
+            Eyebrow { text: "FILE DE COLLAGE"; }
             Rectangle { }
-            ColumnTitle { text: "COPIÉ À"; }
+            Eyebrow { text: "COPIÉ À"; }
         }
         if root.has-clips: Rectangle {
             vertical-stretch: 1;
@@ -35,7 +28,7 @@ export component ClipboardPage {
                 height: 100%;
                 for clip[index] in AppState.clips: VerticalLayout {
                     padding-right: 12px;
-                    padding-bottom: 8px;
+                    padding-bottom: index == 0 ? 4px : 0px;
                     ClipCard {
                         item: clip;
                         index: index;
@@ -63,12 +56,10 @@ export component ClipboardPage {
             }
         }
 
-        Rectangle { height: 16px; }
-        Rectangle { height: 1px; background: Theme.line; }
 
         HorizontalLayout {
-            padding-top: 14px;
-            padding-bottom: 14px;
+            padding-top: 10px;
+            padding-bottom: 10px;
             spacing: 10px;
             Text {
                 horizontal-stretch: 1;
@@ -80,16 +71,16 @@ export component ClipboardPage {
                 accessible-role: text;
             }
             clear := Pressable {
-                property <color> content: self.enabled ? Theme.on-accent : Theme.muted;
+                property <color> content: self.enabled ? Theme.ink : Theme.muted;
                 label: "Vider la liste";
                 enabled: root.has-clips;
                 min-height: 44px;
                 clicked => { AppState.clear-clips(); }
 
                 Squircle {
-                    fill: !clear.enabled ? Theme.side
-                        : clear.hovered ? Theme.accent-hover : Theme.accent;
-                    stroke: clear.enabled ? transparent : Theme.line;
+                    radius: 20px;
+                    fill: clear.hovered ? Theme.selected : Theme.hover;
+                    stroke: Theme.border;
                 }
                 HorizontalLayout {
                     padding-left: 14px;
@@ -103,7 +94,7 @@ export component ClipboardPage {
                         text: "Vider la liste";
                         color: clear.content;
                         font-size: 14px;
-                        font-weight: 600;
+                        font-weight: 500;
                         vertical-alignment: center;
                     }
                 }

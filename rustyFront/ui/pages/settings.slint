@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
 import { AppState } from "../state.slint";
-import { Squircle, Icon, Pressable, KeyLabel } from "../components.slint";
+import { Squircle, Icon, Pressable, KeyLabel, Eyebrow, Panel } from "../components.slint";
 
 component Label inherits Text {
     color: Theme.ink;
@@ -13,25 +13,17 @@ component Label inherits Text {
 
 component Divider inherits Rectangle {
     height: 1px;
-    background: Theme.line;
+    background: Theme.border;
 }
 
 // Une carte avec un titre et des lignes.
-component Group {
+component Group inherits Panel {
     in property <string> title;
-    Squircle { radius: 16px; fill: Theme.paper; stroke: Theme.line; }
     VerticalLayout {
         padding: 9px;
         padding-left: 17px;
         padding-right: 17px;
-        Text {
-            height: 28px;
-            text: root.title;
-            color: Theme.ink;
-            font-size: 14px;
-            font-weight: 600;
-            vertical-alignment: center;
-        }
+        Eyebrow { height: 30px; text: root.title; }
         @children
     }
 }
@@ -58,14 +50,16 @@ component ToggleRow inherits Pressable {
                 height: 20px;
                 border-radius: 10px;
                 border-width: 1px;
-                border-color: root.checked ? Theme.ink : Theme.muted;
-                background: root.checked ? Theme.ink : Theme.side;
+                border-color: root.checked ? Theme.active : Theme.muted;
+                animate background { duration: 140ms; easing: ease-out; }
+                background: root.checked ? Theme.active : transparent;
                 Rectangle {
                     x: root.checked ? parent.width - self.width - 4px : 4px;
                     width: 12px;
                     height: 12px;
                     border-radius: 6px;
-                    background: root.checked ? Theme.paper : Theme.muted;
+                    background: root.checked ? Theme.on-active : Theme.muted;
+                    animate x { duration: 140ms; easing: ease-out; }
                 }
             }
         }
@@ -91,8 +85,9 @@ component SelectRow {
                 clicked => { popup.show(); }
 
                 Squircle {
-                    fill: button.hovered ? Theme.side : Theme.bg;
-                    stroke: Theme.line;
+                    radius: 16px;
+                    fill: button.hovered ? Theme.selected : Theme.hover;
+                    stroke: Theme.border;
                 }
                 Label { x: 12px; text: root.options[root.selected]; }
                 Icon {
@@ -107,8 +102,9 @@ component SelectRow {
                     width: button.width;
                     height: root.options.length * 36px + 10px;
                     Squircle {
+                        radius: 16px;
                         fill: Theme.paper;
-                        stroke: Theme.line;
+                        stroke: Theme.border;
                         VerticalLayout {
                             padding: 5px;
                             for option[index] in root.options: Pressable {
@@ -167,7 +163,7 @@ export component SettingsPage {
             alignment: start;
 
             Group {
-                title: "Général";
+                title: "GÉNÉRAL";
                 ToggleRow {
                     label: "Lancer au démarrage de Windows";
                     checked <=> AppState.autostart;
@@ -181,7 +177,7 @@ export component SettingsPage {
                 }
             }
             Group {
-                title: "Collage";
+                title: "COLLAGE";
                 SelectRow {
                     label: "Ordre par défaut";
                     options: ["1 2 3", "3 2 1"];
@@ -201,7 +197,7 @@ export component SettingsPage {
                 }
             }
             Group {
-                title: "Historique";
+                title: "HISTORIQUE";
                 ToggleRow {
                     label: "Conserver l’historique";
                     checked <=> AppState.keep-history;
@@ -216,15 +212,17 @@ export component SettingsPage {
                 }
             }
             Group {
-                title: "Raccourcis";
+                title: "RACCOURCIS";
                 ShortcutRow { label: "Copier"; keys: "Ctrl+C"; }
                 Divider { }
                 ShortcutRow { label: "Coller le suivant"; keys: "Ctrl+V"; }
                 Divider { }
                 ShortcutRow { label: "Tout coller"; keys: "Ctrl+Shift+V"; }
+                Divider { }
+                ShortcutRow { label: "Afficher ou cacher le HUD"; keys: "Ctrl+Alt+H"; }
             }
             Group {
-                title: "Apparence";
+                title: "APPARENCE";
                 SelectRow {
                     label: "Thème de l’application";
                     options: ["Clair", "Sombre", "Système"];
@@ -234,7 +232,7 @@ export component SettingsPage {
                 Divider { }
                 SelectRow {
                     label: "Couleur";
-                    options: ["Rust", "Violet"];
+                    options: ["Rust", "Violet", "Neutre"];
                     selected <=> AppState.color;
                     changed => { AppState.settings-changed(); }
                 }

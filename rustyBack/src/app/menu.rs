@@ -19,6 +19,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use super::canvas::{Canvas, Shape};
+use super::gdi::{self, Bitmap};
 use super::to_wide;
 
 // ---------- Ce que le menu contient ----------
@@ -249,8 +250,8 @@ pub fn show(owner: HWND, message: u32, entries: Vec<Entry>) {
 
         // Windows 11 arrondit la fenêtre et ajoute l'ombre. Windows 10 ignore
         // cette demande : le menu y a simplement des coins droits.
-        set_window_attribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
-        set_window_attribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(!light));
+        gdi::set_window_attribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
+        gdi::set_window_attribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, i32::from(!light));
 
         ShowWindow(hwnd, SW_SHOW);
         // Avoir le focus permet d'utiliser le clavier, et de se fermer en le perdant.
@@ -278,17 +279,6 @@ fn place(mouse: i32, size: i32, start: i32, end: i32, margin: i32) -> i32 {
     position.min(end - margin - size).max(start + margin)
 }
 
-unsafe fn set_window_attribute(hwnd: HWND, attribute: DWMWINDOWATTRIBUTE, value: i32) {
-    unsafe {
-        DwmSetWindowAttribute(
-            hwnd,
-            attribute as u32,
-            (&raw const value).cast(),
-            size_of::<i32>() as u32,
-        )
-    };
-}
-
 /// Le thème choisi dans Paramètres > Personnalisation > Couleurs.
 fn uses_light_theme() -> bool {
     let mut value = 1u32;
@@ -309,14 +299,7 @@ fn uses_light_theme() -> bool {
 }
 
 fn create_font(name: &str, height: i32) -> HFONT {
-    let mut font: LOGFONTW = unsafe { zeroed() };
-    font.lfHeight = -height; // négatif : hauteur des lettres, sans l'interligne
-    font.lfWeight = FW_NORMAL as i32;
-    font.lfQuality = CLEARTYPE_QUALITY;
-    for (target, unit) in font.lfFaceName.iter_mut().take(31).zip(name.encode_utf16()) {
-        *target = unit;
-    }
-    unsafe { CreateFontIndirectW(&font) }
+    gdi::create_font(name, height, FW_NORMAL, CLEARTYPE_QUALITY)
 }
 
 fn widest_label(menu: &Menu) -> i32 {
@@ -443,41 +426,17 @@ fn paint(hwnd: HWND) {
 }
 
 /// Dessine dans une image en mémoire, puis la copie d'un coup à l'écran.
-unsafe fn draw(menu: &Menu, screen: HDC) {
-    let (width, height) = (menu.width, menu.height());
+fn draw(menu: &Menu, screen: HDC) {
+    let Some(mut image) = Bitmap::new(screen, menu.width, menu.height()) else {
+        return;
+    };
+    draw_shapes(menu, image.pixels());
     unsafe {
-        let mut format: BITMAPINFO = zeroed();
-        format.bmiHeader = BITMAPINFOHEADER {
-            biSize: size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width,
-            biHeight: -height, // négatif : première ligne en haut
-            biPlanes: 1,
-            biBitCount: 32,
-            biCompression: BI_RGB,
-            ..zeroed()
-        };
-        let mut data = null_mut();
-        let bitmap = CreateDIBSection(screen, &format, DIB_RGB_COLORS, &mut data, null_mut(), 0);
-        if bitmap.is_null() {
-            return;
-        }
-
-        // Windows a réservé exactement width * height pixels de 32 bits.
-        let pixels = std::slice::from_raw_parts_mut(data.cast(), (width * height) as usize);
-        draw_shapes(menu, pixels);
-
-        let memory = CreateCompatibleDC(screen);
-        let previous_bitmap = SelectObject(memory, bitmap);
-        let previous_font = SelectObject(memory, menu.text_font);
-        SetBkMode(memory, TRANSPARENT as i32);
-        draw_texts(menu, memory);
-        BitBlt(screen, 0, 0, width, height, memory, 0, 0, SRCCOPY);
-
-        SelectObject(memory, previous_font);
-        SelectObject(memory, previous_bitmap);
-        DeleteDC(memory);
-        DeleteObject(bitmap);
+        let previous_font = SelectObject(image.dc, menu.text_font);
+        draw_texts(menu, image.dc);
+        SelectObject(image.dc, previous_font);
     }
+    image.copy_to(screen);
 }
 
 /// Fond, survol, traits, ronds et interrupteur.
@@ -580,7 +539,7 @@ unsafe fn draw_texts(menu: &Menu, dc: HDC) {
                 right,
                 bottom,
             };
-            SetTextColor(dc, to_colorref(color));
+            SetTextColor(dc, gdi::to_colorref(color));
             let options = align | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX;
             DrawTextW(dc, text.as_ptr(), text.len() as i32, &mut area, options);
         };
@@ -602,12 +561,6 @@ unsafe fn draw_texts(menu: &Menu, dc: HDC) {
             unsafe { SelectObject(dc, menu.text_font) };
         }
     }
-}
-
-/// Windows range les couleurs de texte dans l'ordre inverse (bleu, vert, rouge).
-fn to_colorref(color: u32) -> COLORREF {
-    let [_, red, green, blue] = color.to_be_bytes();
-    u32::from_be_bytes([0, blue, green, red])
 }
 
 #[cfg(test)]

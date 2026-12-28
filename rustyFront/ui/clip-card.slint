@@ -1,4 +1,4 @@
-// Un texte copié, dans la liste à coller ou dans l'historique.
+// Un texte copié, dans la liste à coller ou dans l’historique.
 
 import { Theme, Icons } from "theme.slint";
 import { ClipItem } from "state.slint";
@@ -16,39 +16,43 @@ export component ClipCard {
     property <bool> show-actions: touch.has-hover || act-button.hovered
         || remove-button.hovered || act-button.focused || remove-button.focused;
 
-    min-height: 62px;
+    min-height: 60px;
     vertical-stretch: 0;
     accessible-role: list-item;
     accessible-label: root.item.text;
 
     touch := TouchArea { }
 
-    background := Squircle {
-        radius: 16px;
-        fill: root.next ? Theme.highlight : Theme.paper;
-        stroke: root.next ? Theme.highlight-line : Theme.line;
+    // Le prochain texte à coller est posé sur une carte, les autres non.
+    if root.next: Squircle {
+        radius: 18px;
+        fill: Theme.paper;
+        stroke: Theme.border;
+    }
+    if !root.next: Squircle {
+        radius: 18px;
+        fill: root.show-actions ? Theme.hover : transparent;
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+        visible: !root.show-actions && !root.next;
     }
 
     HorizontalLayout {
-        padding: 7px;
-        padding-left: 13px;
-        padding-right: 17px;
+        padding: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
         spacing: 14px;
 
-        if root.index >= 0: VerticalLayout {
-            alignment: center;
-            Squircle {
-                width: 36px;
-                height: 36px;
-                fill: root.next ? Theme.accent : Theme.bg;
-                stroke: root.next ? Theme.accent : Theme.line;
-                Text {
-                    text: root.index + 1;
-                    color: root.next ? Theme.on-accent : Theme.muted;
-                    font-size: 14px;
-                    font-weight: 600;
-                }
-            }
+        if root.index >= 0: Text {
+            width: 26px;
+            text: root.index < 9 ? "0" + (root.index + 1) : root.index + 1;
+            color: root.next ? Theme.strong-accent : Theme.muted;
+            font-size: 14px;
+            font-weight: root.next ? 600 : 400;
+            vertical-alignment: center;
         }
 
         VerticalLayout {
@@ -74,60 +78,47 @@ export component ClipCard {
             }
         }
 
-        if root.next: VerticalLayout {
-            alignment: center;
-            Rectangle {
-                // Laisse la place aux boutons pendant le survol.
-                visible: !root.show-actions;
-                background: Theme.pill;
-                border-radius: 7px;
-                HorizontalLayout {
-                    padding: 4px;
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    spacing: 4px;
-                    VerticalLayout {
-                        alignment: center;
-                        Icon {
-                            source: Icons.arrow;
-                            size: 13px;
-                            colorize: Theme.strong-accent;
-                        }
-                    }
-                    Text {
-                        text: "À coller ensuite";
-                        color: Theme.strong-accent;
-                        font-size: 12px;
-                        font-weight: 600;
-                    }
-                }
+        if root.next: HorizontalLayout {
+            spacing: 5px;
+            VerticalLayout {
+                alignment: center;
+                Icon { source: Icons.arrow; size: 13px; colorize: Theme.strong-accent; }
+            }
+            Text {
+                text: "À coller ensuite";
+                color: Theme.strong-accent;
+                font-size: 12px;
+                font-weight: 600;
+                vertical-alignment: center;
             }
         }
 
+        // L'heure, remplacée par les boutons au survol : largeur fixe,
+        // pour que le texte ne bouge pas.
         Text {
-            text: root.item.time;
+            width: 84px;
+            text: root.show-actions ? "" : root.item.time;
             color: Theme.muted;
             font-size: 12px;
+            horizontal-alignment: right;
             vertical-alignment: center;
         }
     }
 
-    // Les boutons, qui apparaissent au survol par-dessus l'heure.
     Rectangle {
-        x: parent.width - self.width - 5px;
-        width: 92px;
+        x: parent.width - self.width - 4px;
+        width: 88px;
         height: 44px;
-        background: root.show-actions ? background.fill : transparent;
         opacity: root.show-actions ? 1 : 0;
 
         act-button := IconButton {
-            x: 4px;
+            x: 0px;
             icon: root.index >= 0 ? Icons.copy : Icons.restore;
             label: root.index >= 0 ? "Coller au prochain Ctrl+V" : "Remettre dans la liste à coller";
             clicked => { root.act(); }
         }
         remove-button := IconButton {
-            x: 48px;
+            x: 44px;
             icon: Icons.trash;
             label: "Supprimer";
             clicked => { root.remove(); }

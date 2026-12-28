@@ -11,10 +11,12 @@ use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Cryptography::*;
 
 use super::history::History;
+use super::hud;
 use super::protocol::Settings;
 
 const SETTINGS_FILE: &str = "settings.bin";
 const HISTORY_FILE: &str = "history.bin";
+const HUD_FILE: &str = "hud.bin";
 
 fn path(file: &str) -> Option<PathBuf> {
     let folder = PathBuf::from(std::env::var_os("APPDATA")?).join("rustyClipboad");
@@ -42,6 +44,17 @@ pub fn load_settings() -> Settings {
 
 pub fn save_settings(settings: &Settings) -> bool {
     write(SETTINGS_FILE, &settings.encode())
+}
+
+pub fn load_hud() -> hud::Saved {
+    path(HUD_FILE)
+        .and_then(|path| fs::read(path).ok())
+        .and_then(|bytes| hud::Saved::decode(&bytes))
+        .unwrap_or_default()
+}
+
+pub fn save_hud(saved: &hud::Saved) -> bool {
+    write(HUD_FILE, &saved.encode())
 }
 
 pub fn load_history() -> History {

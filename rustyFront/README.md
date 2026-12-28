@@ -12,7 +12,7 @@ envoie, et lui transmet les clics. Les commandes pour compiler sont dans le
 ```
 ui/                       l'apparence
 ├── app.slint             la fenêtre, la barre latérale, le titre des pages
-├── theme.slint           les couleurs (Rust, Violet, clair, sombre) et les icônes
+├── theme.slint           les couleurs (Rust, Violet, Neutre, clair, sombre) et les icônes
 ├── components.slint      les briques communes : boutons, coins arrondis...
 ├── clip-card.slint       la carte d'un texte copié
 ├── state.slint           les données échangées avec le code Rust
@@ -24,6 +24,7 @@ src/                      la logique
     ├── link.rs           la liaison avec rustyBack
     ├── store.rs          la liste, l'historique et la recherche (avec les tests)
     ├── kind.rs           devine le type d'un texte : lien, code, nombre...
+    ├── color.rs          retient la couleur « Neutre »
     ├── dates.rs          « Aujourd'hui », « Hier », les heures
     └── window.rs         les coins arrondis de la fenêtre
 ```

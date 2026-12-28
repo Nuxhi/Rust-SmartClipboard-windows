@@ -21,7 +21,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use app::keyboard::{KeyDecision, Shortcut};
 use app::tray::Command;
-use app::{clipboard, clipboard_manager, keyboard, storage, to_wide, tray};
+use app::{clipboard, clipboard_manager, hud, keyboard, storage, to_wide, tray};
 
 const APP_NAME: &str = "rustyClipboad";
 
@@ -33,6 +33,7 @@ const MSG_TRAY: u32 = WM_APP + 1;
 const MSG_PASTE_ALL: u32 = WM_APP + 2;
 const MSG_REFRESH: u32 = WM_APP + 3;
 const MSG_MENU: u32 = WM_APP + 4;
+const MSG_HUD_MOVED: u32 = WM_APP + 5;
 
 /// Minuteur pour relire le presse-papiers quand il était occupé.
 const RETRY_TIMER: usize = 1;
@@ -91,6 +92,12 @@ fn start() -> Result<(), &'static str> {
     if !keyboard::install(on_shortcut) {
         return Err("Impossible de surveiller le clavier.");
     }
+    keyboard::register_hud_shortcut(hwnd);
+    let saved_hud = storage::load_hud();
+    hud::restore(saved_hud);
+    if saved_hud.visible {
+        show_hud(hwnd);
+    }
     // Si la barre des tâches n'est pas prête, TaskbarCreated ajoutera l'icône.
     tray::add(hwnd, MSG_TRAY, &clipboard_manager::snapshot());
     Ok(())
@@ -119,6 +126,7 @@ fn on_command(hwnd: HWND, command: Command) {
     match command {
         Command::OpenFront => open_front(),
         Command::Toggle => clipboard_manager::toggle(),
+        Command::ToggleHud => toggle_hud(hwnd),
         Command::SetOrder(order) => clipboard_manager::set_order(order),
         Command::Clear => clipboard_manager::clear(),
         Command::Quit => {
@@ -186,6 +194,11 @@ unsafe extern "system" fn on_message(
             on_front_command(hwnd, wparam as HWND, command);
             return 1;
         }
+        // Un seul raccourci passe par ici : celui du HUD.
+        WM_HOTKEY => toggle_hud(hwnd),
+        MSG_HUD_MOVED => {
+            storage::save_hud(&hud::saved());
+        }
         // Windows s'éteint ou l'utilisateur se déconnecte.
         WM_ENDSESSION if wparam != 0 => save_history(),
         MSG_PASTE_ALL => {
@@ -195,7 +208,10 @@ unsafe extern "system" fn on_message(
         MSG_REFRESH => refresh(hwnd),
         MSG_TRAY => match lparam as u32 {
             WM_LBUTTONUP => open_front(),
-            WM_RBUTTONUP => tray::show_menu(hwnd, MSG_MENU, &clipboard_manager::snapshot()),
+            WM_RBUTTONUP => {
+                let state = clipboard_manager::snapshot();
+                tray::show_menu(hwnd, MSG_MENU, &state, hud::is_visible());
+            }
             _ => {}
         },
         MSG_MENU => {
@@ -229,9 +245,12 @@ fn on_clipboard_changed(hwnd: HWND) {
     }
 }
 
-/// Quelque chose a changé : met à jour l'icône, l'interface et le fichier.
+/// Quelque chose a changé : met à jour l'icône, le HUD, l'interface et le fichier.
 fn refresh(hwnd: HWND) {
     tray::update(hwnd, MSG_TRAY, &clipboard_manager::snapshot());
+    if hud::is_visible() {
+        hud::update(clipboard_manager::upcoming(hud::MAX_ROWS));
+    }
 
     let front = FRONT.get();
     if !front.is_null() {
@@ -244,6 +263,21 @@ fn refresh(hwnd: HWND) {
     if clipboard_manager::history_needs_saving() {
         unsafe { SetTimer(hwnd, SAVE_TIMER, SAVE_DELAY_MS, None) };
     }
+}
+
+fn show_hud(hwnd: HWND) {
+    let content = clipboard_manager::upcoming(hud::MAX_ROWS);
+    hud::show(hwnd, MSG_HUD_MOVED, content);
+}
+
+/// Affiche ou cache le HUD, et s'en souvient pour le prochain démarrage.
+fn toggle_hud(hwnd: HWND) {
+    if hud::is_visible() {
+        hud::hide();
+    } else {
+        show_hud(hwnd);
+    }
+    storage::save_hud(&hud::saved());
 }
 
 fn open_front() {

@@ -15,7 +15,7 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use app::link::{self, Event};
 use app::protocol::{Command, Settings, State};
 use app::store::{Clip, Store};
-use app::{dates, window};
+use app::{color, dates, window};
 
 slint::include_modules!();
 
@@ -47,7 +47,12 @@ fn open() -> Result<(), slint::PlatformError> {
     let _timer = refresh_every_minute(&ui, &store);
 
     ui.show()?;
-    window::round_corners(ui.window());
+    let weak = ui.as_weak();
+    let _ = slint::spawn_local(async move {
+        if let Some(ui) = weak.upgrade() {
+            window::round_corners(ui.window()).await;
+        }
+    });
     slint::run_event_loop()?;
 
     // Sans « Réduire dans la barre », fermer l'interface quitte l'application.
@@ -118,6 +123,7 @@ fn connect(ui: &AppWindow, store: &Rc<RefCell<Store>>) {
     state.on_settings_changed(move || {
         if let Some(ui) = weak.upgrade() {
             let settings = read_settings(&ui);
+            color::save(ui.global::<AppState>().get_color());
             apply_theme(&ui, &settings);
             send(&ui, Command::SetSettings(settings), "");
         }
@@ -177,7 +183,7 @@ fn show_state(ui: &AppWindow, store: &Rc<RefCell<Store>>, state: State) {
     app.set_keep_history(state.settings.keep_history);
     app.set_retention(state.settings.retention.into());
     app.set_theme_mode(state.settings.theme.into());
-    app.set_color(state.settings.violet.into());
+    app.set_color(color::load(state.settings.violet));
     apply_theme(ui, &state.settings);
 
     *store.borrow_mut() = Store::new(state.queue, state.history);
@@ -194,13 +200,13 @@ fn read_settings(ui: &AppWindow) -> Settings {
         keep_history: app.get_keep_history(),
         retention: app.get_retention() as u8,
         theme: app.get_theme_mode() as u8,
-        violet: app.get_color() == 1,
+        violet: app.get_color() == color::VIOLET,
     }
 }
 
 fn apply_theme(ui: &AppWindow, settings: &Settings) {
     let theme = ui.global::<Theme>();
-    theme.set_violet(settings.violet);
+    theme.set_color(ui.global::<AppState>().get_color());
     theme.invoke_set_mode(match settings.theme {
         0 => ThemeMode::Light,
         1 => ThemeMode::Dark,

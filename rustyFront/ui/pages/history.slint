@@ -3,18 +3,18 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
 import { AppState } from "../state.slint";
-import { Squircle, Icon, Pressable, TextButton, EmptyState } from "../components.slint";
+import { Squircle, Icon, Pressable, TextButton, EmptyState, Eyebrow } from "../components.slint";
 import { ClipCard } from "../clip-card.slint";
 
 component SearchField {
     width: 320px;
     height: 44px;
 
-    Squircle { fill: Theme.paper; stroke: Theme.line; }
+    Squircle { radius: 20px; fill: Theme.paper; stroke: Theme.border; }
     if input.has-focus: Rectangle {
         border-width: 2px;
         border-color: Theme.ink;
-        border-radius: 10px;
+        border-radius: 11px;
     }
     Icon { x: 12px; source: Icons.search; size: 16px; }
     if input.text == "": Text {
@@ -65,23 +65,15 @@ export component HistoryPage {
                 for row[index] in AppState.history: VerticalLayout {
                     padding-right: 12px;
                     if row.day != "": VerticalLayout {
-                        padding-top: index == 0 ? 0px : 8px;
-                        padding-left: 4px;
+                        padding-top: index == 0 ? 0px : 20px;
+                        padding-left: 12px;
                         padding-bottom: 8px;
-                        Text {
-                            text: row.day;
-                            color: Theme.muted;
-                            font-size: 14px;
-                            font-weight: 600;
-                        }
+                        Eyebrow { text: row.day; }
                     }
-                    if row.day == "": VerticalLayout {
-                        padding-bottom: 8px;
-                        ClipCard {
-                            item: row.clip;
-                            act => { AppState.restore-clip(row.clip.id); }
-                            remove => { AppState.remove-history(row.clip.id); }
-                        }
+                    if row.day == "": ClipCard {
+                        item: row.clip;
+                        act => { AppState.restore-clip(row.clip.id); }
+                        remove => { AppState.remove-history(row.clip.id); }
                     }
                 }
             }
@@ -114,9 +106,10 @@ component DialogButton inherits Pressable {
     in property <bool> primary;
     min-height: 44px;
     Squircle {
-        fill: root.primary ? (root.hovered ? Theme.accent-hover : Theme.accent)
-            : root.hovered ? Theme.side : transparent;
-        stroke: root.primary ? transparent : Theme.line;
+        radius: 16px;
+        fill: root.primary ? (root.hovered ? Theme.strong-accent : Theme.accent)
+            : root.hovered ? Theme.hover : transparent;
+        stroke: root.primary ? transparent : Theme.border;
     }
     HorizontalLayout {
         padding-left: 17px;
@@ -139,7 +132,7 @@ export component ConfirmClear {
 
     init => { cancel.focus(); }
 
-    Rectangle { background: #00000066; }
+    Rectangle { background: #00000099; }
     // Bloque les clics vers la page située derrière.
     TouchArea { }
 
@@ -164,9 +157,9 @@ export component ConfirmClear {
         Squircle {
             width: 420px;
             height: 160px;
-            radius: 16px;
+            radius: 26px;
             fill: Theme.paper;
-            stroke: Theme.line;
+            stroke: Theme.border;
             accessible-role: groupbox;
             accessible-label: "Effacer tout l’historique ?";
 
@@ -175,8 +168,8 @@ export component ConfirmClear {
                 Text {
                     text: "Effacer tout l’historique ?";
                     color: Theme.ink;
-                    font-size: 18px;
-                    font-weight: 600;
+                    font-size: 22px;
+                    font-weight: 300;
                 }
                 Rectangle { height: 4px; }
                 Text {

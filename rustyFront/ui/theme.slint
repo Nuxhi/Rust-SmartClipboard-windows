@@ -16,8 +16,9 @@ struct Colors {
 export enum ThemeMode { light, dark, system }
 
 export global Theme {
-    // Deux palettes : Rust (orangé) ou Violet.
-    in-out property <bool> violet: false;
+    // Trois palettes : 0 = Rust (orangé), 1 = Violet, 2 = Neutre (noir et blanc).
+    in-out property <int> color: 0;
+    property <bool> neutral: color == 2;
 
     // Slint suit le thème de Windows tant qu'on ne lui en impose pas un.
     property <color> slint-background: Palette.background;
@@ -39,7 +40,17 @@ export global Theme {
         bg: #15151B, side: #1C1C24, paper: #23232D, line: #353542,
         ink: #F1F0F6, muted: #A3A1B3, accent: #A78BFA, on-accent: #1C1B24,
     };
-    property <Colors> current: violet
+    property <Colors> neutral-light: {
+        bg: #F3F3F2, side: #E9E9E7, paper: #FFFFFF, line: #DCDCD9,
+        ink: #141413, muted: #62625F, accent: #D13F16, on-accent: #FFFFFF,
+    };
+    property <Colors> neutral-dark: {
+        bg: #0A0A0A, side: #242424, paper: #1B1B1B, line: #2C2C2C,
+        ink: #F5F5F4, muted: #9C9C9A, accent: #FF5A36, on-accent: #140603,
+    };
+    property <Colors> current: neutral
+        ? (dark ? neutral-dark : neutral-light)
+        : color == 1
         ? (dark ? violet-dark : violet-light)
         : (dark ? rust-dark : rust-light);
 
@@ -53,11 +64,29 @@ export global Theme {
     out property <color> on-accent: current.on-accent;
 
     // Couleurs calculées à partir des précédentes.
-    out property <color> highlight: accent.mix(paper, 5%);
-    out property <color> highlight-line: accent.mix(line, 57%);
-    out property <color> pill: accent.mix(paper, 10%);
     out property <color> strong-accent: accent.mix(ink, 82%);
-    out property <color> accent-hover: accent.mix(ink, 90%);
+    out property <color> hover: ink.with-alpha(neutral && dark ? 7% : 5%);
+
+    // Les surfaces. La barre latérale a un léger relief en Neutre. Les cartes
+    // restent unies : sans carte graphique, un dégradé y est long à dessiner.
+    property <brush> glass: dark
+        ? @linear-gradient(180deg, #232323 0%, #141414 100%)
+        : @linear-gradient(180deg, #FFFFFF 0%, #FBFBFA 100%);
+    property <brush> neutral-selected: dark
+        ? @linear-gradient(90deg, #FFFFFF26 0%, #FFFFFF12 100%)
+        : @linear-gradient(90deg, #E6E6E4 0%, #EFEFED 100%);
+    property <brush> fading: @linear-gradient(90deg, transparent 0%, border 50%, transparent 100%);
+    out property <brush> sidebar: neutral ? glass : side;
+    out property <brush> selected: neutral ? neutral-selected : ink.with-alpha(9%);
+    out property <color> border: neutral && dark ? #FFFFFF1F : line;
+    out property <brush> divider: neutral ? fading : line;
+
+    // Ce qui est allumé ou choisi : en couleur, sauf en Neutre.
+    out property <color> active: neutral ? ink : accent;
+    out property <color> on-active: neutral ? bg : on-accent;
+    out property <color> active-icon: neutral ? ink : strong-accent;
+    out property <brush> tab: neutral ? ink : selected;
+    out property <color> on-tab: neutral ? bg : ink;
 
     out property <string> mono-font: "Consolas";
 
@@ -83,6 +112,7 @@ export global Icons {
     out property <image> square: @image-url("icons/square.svg");
     out property <image> close: @image-url("icons/close.svg");
     out property <image> chevron: @image-url("icons/chevron.svg");
+    out property <image> chevron-right: @image-url("icons/chevron-right.svg");
     out property <image> history: @image-url("icons/history.svg");
     out property <image> search: @image-url("icons/search.svg");
     out property <image> restore: @image-url("icons/restore.svg");

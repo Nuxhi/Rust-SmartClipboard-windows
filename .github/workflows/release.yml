@@ -1,0 +1,93 @@
+# À chaque push sur main : lance les tests, puis publie rusty.exe sur GitHub.
+#
+# La version vient du Cargo.toml principal : 0.3.2 donne le tag v0.3.2.
+# Si cette version est déjà publiée, seuls les tests sont lancés.
+
+name: Tests et release
+
+on:
+  push:
+    branches: [main]
+
+# Deux push rapprochés : le deuxième attend la fin du premier.
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests et compilation
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Installer la dernière version de Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      # Garde les bibliothèques déjà compilées d'une fois sur l'autre.
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Lancer les tests
+        run: cargo test --locked
+
+      - name: Créer rusty.exe
+        run: cargo build --release --locked
+
+      - name: Lire la version
+        id: version
+        run: |
+          $projet = cargo metadata --no-deps --locked --format-version 1 | ConvertFrom-Json
+          $version = ($projet.packages | Where-Object name -eq "rusty").version
+          if (-not $version) { throw "Version introuvable dans Cargo.toml" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # Les licences doivent toujours être publiées à côté de l'exe.
+      - name: Réunir les fichiers à distribuer
+        run: |
+          New-Item -ItemType Directory rustyClipboad
+          Copy-Item target/release/rusty.exe, LICENSE, LICENCES-TIERCES.txt rustyClipboad
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rustyClipboad
+          path: rustyClipboad
+          if-no-files-found: error
+
+  # Ne démarre que si tous les tests passent. C'est la seule partie qui a le
+  # droit d'écrire sur le dépôt.
+  release:
+    name: Release
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.tests.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyClipboad
+          path: rustyClipboad
+
+      - name: Publier la version
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::warning::$TAG est déjà publiée : change la version dans Cargo.toml pour en publier une nouvelle."
+            exit 0
+          fi
+          gh release create "$TAG" \
+            rustyClipboad/rusty.exe rustyClipboad/LICENSE rustyClipboad/LICENCES-TIERCES.txt \
+            --target "$GITHUB_SHA" \
+            --title "rustyClipboad $TAG" \
+            --generate-notes \
+            --latest

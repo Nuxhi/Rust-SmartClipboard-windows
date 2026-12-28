@@ -8,7 +8,7 @@ use std::cell::Cell;
 use std::mem::size_of;
 use std::ptr::{null, null_mut};
 
-use windows_sys::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -78,6 +78,15 @@ pub fn uninstall() {
     if !hook.is_null() {
         unsafe { UnhookWindowsHookEx(hook) };
     }
+}
+
+/// Ctrl+Alt+H, pour afficher ou cacher le HUD : `hwnd` recevra `WM_HOTKEY`.
+/// Windows s'en occupe seul, sans passer par `keyboard_hook`.
+///
+/// Si un autre programme a déjà pris ce raccourci, il reste le menu de l'icône.
+pub fn register_hud_shortcut(hwnd: HWND) {
+    let keys = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
+    unsafe { RegisterHotKey(hwnd, 1, keys, u32::from(b'H')) };
 }
 
 /// Appelée par Windows à chaque touche. Elle doit rester très rapide : toutes

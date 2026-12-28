@@ -100,13 +100,18 @@ impl Queue {
         }
     }
 
+    /// Les textes dans l'ordre où ils seront collés, le prochain en premier.
+    pub fn upcoming(&self) -> Vec<&[u16]> {
+        let texts = self.items.iter().map(|item| &item.text[..]);
+        match self.order {
+            PasteOrder::OldestFirst => texts.collect(),
+            PasteOrder::NewestFirst => texts.rev().collect(),
+        }
+    }
+
     /// Tous les textes réunis en un seul, selon l'ordre choisi.
     pub fn join_all(&self, separator: &[u16]) -> Vec<u16> {
-        let texts: Vec<&[u16]> = match self.order {
-            PasteOrder::OldestFirst => self.items.iter().map(|i| &i.text[..]).collect(),
-            PasteOrder::NewestFirst => self.items.iter().rev().map(|i| &i.text[..]).collect(),
-        };
-        texts.join(separator)
+        self.upcoming().join(separator)
     }
 }
 
@@ -179,6 +184,20 @@ mod tests {
         let join = |order| String::from_utf16(&queue_123(order).join_all(&separator)).unwrap();
         assert_eq!(join(PasteOrder::OldestFirst), "1, 2, 3");
         assert_eq!(join(PasteOrder::NewestFirst), "3, 2, 1");
+    }
+
+    #[test]
+    fn upcoming_announces_what_will_be_pasted() {
+        for order in [PasteOrder::OldestFirst, PasteOrder::NewestFirst] {
+            let mut queue = queue_123(order);
+            queue.move_first(2);
+            let announced: Vec<String> = queue
+                .upcoming()
+                .into_iter()
+                .map(|text| String::from_utf16(text).unwrap())
+                .collect();
+            assert_eq!(announced, drain(&mut queue));
+        }
     }
 
     #[test]

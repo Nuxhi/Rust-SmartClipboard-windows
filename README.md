@@ -33,6 +33,16 @@ ne rend donc la main qu'après « Quitter » dans le menu de l'icône.
 Avant de recompiler, quitte l'application depuis son icône : Windows interdit de
 remplacer un programme ouvert.
 
+## Publier une version
+
+1. Changer `version` dans le `Cargo.toml` principal.
+2. Pousser sur `main`.
+
+GitHub lance alors les tests. S'ils passent, il crée le tag (`v0.3.2` par exemple)
+et la release, avec `rusty.exe` et les fichiers de licences. La plus récente est marquée
+« Latest », les anciennes restent disponibles. Si la version n'a pas changé, seuls
+les tests sont lancés. Tout est dans `.github/workflows/release.yml`.
+
 ## Comment les deux se parlent
 
 Quand elle est ouverte, l'interface est une deuxième copie de `rusty.exe`. La

@@ -22,6 +22,9 @@ const DUPLICATE_DELAY: Duration = Duration::from_millis(300);
 /// L'interface n'affiche que le début des très longs textes.
 const PREVIEW_LENGTH: usize = 2000;
 
+/// Le HUD n'a qu'une ligne par texte.
+const LINE_LENGTH: usize = 200;
+
 struct State {
     queue: Queue,
     history: History,
@@ -119,6 +122,47 @@ pub fn snapshot() -> Snapshot {
         order: s.queue.order,
         count: s.queue.len(),
     })
+}
+
+/// Ce que le HUD a besoin d'afficher.
+#[derive(PartialEq, Eq)]
+pub struct Upcoming {
+    pub enabled: bool,
+    /// Le presse-papiers contient autre chose que du texte : c'est cela que
+    /// Ctrl+V va coller, et non le premier texte de la liste.
+    pub holds_other: bool,
+    pub order: PasteOrder,
+    /// Nombre total de textes en attente.
+    pub count: usize,
+    /// Le début des prochains textes, chacun sur une seule ligne.
+    pub texts: Vec<String>,
+}
+
+/// Les `limit` prochains textes, dans l'ordre où ils seront collés.
+pub fn upcoming(limit: usize) -> Upcoming {
+    with_state(|s| Upcoming {
+        enabled: s.enabled,
+        holds_other: s.holds_other,
+        order: s.queue.order,
+        count: s.queue.len(),
+        texts: s
+            .queue
+            .upcoming()
+            .into_iter()
+            .take(limit)
+            .map(one_line)
+            .collect(),
+    })
+}
+
+/// Le début d'un texte. Retours à la ligne et tabulations deviennent des espaces.
+fn one_line(text: &[u16]) -> String {
+    let start: String = char::decode_utf16(text.iter().copied())
+        .map(|character| character.unwrap_or(char::REPLACEMENT_CHARACTER))
+        .skip_while(|character| character.is_whitespace())
+        .take(LINE_LENGTH)
+        .collect();
+    start.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub fn set_order(order: PasteOrder) {
@@ -359,4 +403,19 @@ pub fn paste_all(hwnd: HWND) {
         s.holds_other = false;
     });
     keyboard::send_ctrl_v();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hud_texts_fit_on_one_line() {
+        let line = |text: &str| one_line(&text.encode_utf16().collect::<Vec<_>>());
+        assert_eq!(line("\r\n\t  un\r\n\tdeux  trois\n"), "un deux trois");
+        assert_eq!(line(" \n\t"), "");
+        // Un long retrait ne cache pas le texte, et un emoji n'est pas coupé.
+        assert_eq!(line(&(" ".repeat(500) + "fin")), "fin");
+        assert_eq!(line(&"🎉".repeat(500)), "🎉".repeat(LINE_LENGTH));
+    }
 }

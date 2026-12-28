@@ -4,7 +4,9 @@
 pub mod canvas;
 pub mod clipboard;
 pub mod clipboard_manager;
+pub mod gdi;
 pub mod history;
+pub mod hud;
 pub mod keyboard;
 pub mod launcher;
 pub mod menu;

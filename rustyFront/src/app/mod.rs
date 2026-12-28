@@ -1,5 +1,6 @@
 //! Les fonctionnalités de l'interface, une par fichier.
 
+pub mod color;
 pub mod dates;
 pub mod kind;
 pub mod link;

@@ -21,6 +21,7 @@ const ICON_SIZE: usize = 32;
 pub enum Command {
     OpenFront,
     Toggle,
+    ToggleHud,
     SetOrder(PasteOrder),
     Clear,
     Quit,
@@ -33,6 +34,7 @@ const ID_NEWEST_FIRST: usize = 3;
 const ID_CLEAR: usize = 4;
 const ID_QUIT: usize = 5;
 const ID_OPEN: usize = 6;
+const ID_HUD: usize = 7;
 
 /// Ajoute l'icône. Windows enverra `message` à notre fenêtre quand on clique dessus.
 pub fn add(hwnd: HWND, message: u32, state: &Snapshot) {
@@ -142,7 +144,7 @@ fn create_icon(state: &Snapshot) -> HICON {
 }
 
 /// Ouvre le menu. Le choix arrivera à `hwnd` dans `message` (voir `command`).
-pub fn show_menu(hwnd: HWND, message: u32, state: &Snapshot) {
+pub fn show_menu(hwnd: HWND, message: u32, state: &Snapshot, hud_visible: bool) {
     let order_item = |id, label, order| {
         Entry::Item(Item {
             id,
@@ -165,6 +167,13 @@ pub fn show_menu(hwnd: HWND, message: u32, state: &Snapshot) {
             label: "Activé",
             left: Left::Icon('\u{E7E8}'), // bouton marche/arrêt
             right: Right::Switch(state.enabled),
+            enabled: true,
+        }),
+        Entry::Item(Item {
+            id: ID_HUD,
+            label: "Afficher le HUD",
+            left: Left::Icon('\u{E7B3}'), // œil
+            right: Right::Switch(hud_visible),
             enabled: true,
         }),
         Entry::Separator,
@@ -202,6 +211,7 @@ pub fn command(id: usize) -> Option<Command> {
     match id {
         ID_OPEN => Some(Command::OpenFront),
         ID_TOGGLE => Some(Command::Toggle),
+        ID_HUD => Some(Command::ToggleHud),
         ID_OLDEST_FIRST => Some(Command::SetOrder(PasteOrder::OldestFirst)),
         ID_NEWEST_FIRST => Some(Command::SetOrder(PasteOrder::NewestFirst)),
         ID_CLEAR => Some(Command::Clear),

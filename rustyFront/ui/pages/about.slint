@@ -3,7 +3,7 @@
 import { AboutSlint, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "../theme.slint";
 import { AppState } from "../state.slint";
-import { Squircle, Icon, Pressable } from "../components.slint";
+import { Squircle, Icon, Pressable, Panel } from "../components.slint";
 
 component Title inherits Text {
     color: Theme.ink;
@@ -17,8 +17,7 @@ component Line inherits Text {
     wrap: word-wrap;
 }
 
-component Card {
-    Squircle { radius: 16px; fill: Theme.paper; stroke: Theme.line; }
+component Card inherits Panel {
     VerticalLayout {
         padding: 17px;
         spacing: 6px;
@@ -46,6 +45,45 @@ component Library inherits Pressable {
     }
 }
 
+// Une carte qui ouvre une adresse au clic.
+component LinkCard inherits Pressable {
+    in property <image> icon;
+    in property <string> address; // sans « https:// »
+    height: 62px;
+    clicked => { Platform.open-url("https://" + root.address); }
+
+    Squircle {
+        radius: 26px;
+        fill: root.hovered ? Theme.selected : Theme.paper;
+        stroke: root.hovered ? Theme.border : Theme.border;
+    }
+    HorizontalLayout {
+        padding-left: 17px;
+        padding-right: 17px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; size: 20px; colorize: Theme.active-icon; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Title { text: root.label; }
+            Text {
+                text: root.address;
+                color: Theme.muted;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon { source: Icons.arrow; size: 16px; }
+        }
+    }
+}
+
 export component AboutPage {
     // Plus large que la page, pour que la barre de défilement
     // passe à côté des cartes et non dessus.
@@ -59,43 +97,15 @@ export component AboutPage {
             spacing: 12px;
             alignment: start;
 
-            project := Pressable {
+            LinkCard {
                 label: "Code du projet";
-                height: 62px;
-                clicked => {
-                    Platform.open-url("https://github.com/Nuxhi/Rust-SmartClipboard-windows");
-                }
-
-                Squircle {
-                    radius: 16px;
-                    fill: project.hovered ? Theme.highlight : Theme.paper;
-                    stroke: project.hovered ? Theme.highlight-line : Theme.line;
-                }
-                HorizontalLayout {
-                    padding-left: 17px;
-                    padding-right: 17px;
-                    spacing: 14px;
-                    VerticalLayout {
-                        alignment: center;
-                        Icon { source: Icons.code; size: 20px; colorize: Theme.strong-accent; }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        alignment: center;
-                        spacing: 2px;
-                        Title { text: project.label; }
-                        Text {
-                            text: "github.com/Nuxhi/Rust-SmartClipboard-windows";
-                            color: Theme.muted;
-                            font-size: 12px;
-                            overflow: elide;
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        Icon { source: Icons.arrow; size: 16px; }
-                    }
-                }
+                icon: Icons.code;
+                address: "github.com/Nuxhi/Rust-SmartClipboard-windows";
+            }
+            LinkCard {
+                label: "Nuxhi sur GitHub";
+                icon: Icons.github;
+                address: "github.com/Nuxhi";
             }
 
             Card {
